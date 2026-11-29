@@ -10,6 +10,8 @@
 #define MACHINE_SERIAL 1                /* the Super Serial Card (or the Uthernet II) */
 #endif
 
+#define MACHINE_PHRASES                 /* the Chat screen lists the set phrases */
+
 #define MACHINE_NAME "the Apple II"
 #ifdef IIGS
 #define MACHINE_LABEL "Apple IIgs"     /* the computer, for its sign-in key (KEY NEW) */

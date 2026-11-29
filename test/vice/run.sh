@@ -11,6 +11,7 @@
 # emptied after the title, as a player on a direct line sets it). LINE=host:port sends the line to another
 # container on c64lab instead (NET names another network), the Unix shell's with ATZ.
 # (VICE runs under script, on a terminal of its own: without one, its SDL interface stops at start.)
+# LABNAME and LABNET say which parlor container and network to use (parlor.sh makes them).
 # NTSC=1 runs an NTSC machine; C128=1 runs a C128 (x128), which boots the disk and goes to 64 mode. The 1541 is emulated in full, at its own speed;
 # FAST=1 runs the whole emulation in warp mode (for plans that do not depend on time). VICE works on a copy
 # of the disk, which is left in OUTDIR afterwards (disk-after.d64), with what the program wrote on it.
@@ -23,6 +24,7 @@ OUTDIR=$3
 VICE=$(cd "$(dirname "$0")" && pwd)
 TEST=$(dirname "$VICE")
 WORK=$TEST/work
+LABNAME=${LABNAME:-c64-parlor}
 XCHG=${XCHG:-$WORK/c64xchg}     # (the orchestrator answers in c64xchg; another one lets plans without need steps run beside)
 IMAGE=${VICE_IMAGE:-parlornet-8bit-vice}
 mkdir -p "$OUTDIR" "$XCHG"
@@ -37,8 +39,8 @@ else
 	cp "$PLAN" "$XCHG/plan.txt"
 fi
 case "$LINE" in
-	modem) RELAY="python3 -I /lab/bridge.py 16600 c64-parlor 16501 modem /out/modem.log"; DEV=127.0.0.1:16600 ;;
-	direct) RELAY="python3 -I /lab/bridge.py 16600 c64-parlor 16501 bridge /out/bridge.log"; DEV=127.0.0.1:16600 ;;
+	modem) RELAY="python3 -I /lab/bridge.py 16600 $LABNAME 16501 modem /out/modem.log"; DEV=127.0.0.1:16600 ;;
+	direct) RELAY="python3 -I /lab/bridge.py 16600 $LABNAME 16501 bridge /out/bridge.log"; DEV=127.0.0.1:16600 ;;
 	*) RELAY=true; DEV=$LINE ;;
 esac
 BAUD=${BAUD:-19200}
@@ -63,7 +65,7 @@ MODEL=
 [ -n "${KEYMAP:-}" ] && MODEL="$MODEL -keymap $KEYMAP"
 DRIVE="-drive8truedrive +autostart-warp"
 [ -n "${FAST:-}" ] && DRIVE="-drive8truedrive -warp"
-docker run --rm --network "${NET:-c64lab}" --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp \
+docker run --rm --network "${NET:-${LABNET:-c64lab}}" --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp \
 	-v "$TEST/lab:/lab:ro" -v "$VICE:/vice:ro" -v "$OUTDIR:/out" -v "$DISKDIR:/disk:ro" -v "$XCHG:/xchg" \
 	"$IMAGE" sh -c "
 	Xvfb :1 -screen 0 1024x768x24 -nolisten tcp > /tmp/xvfb.log 2>&1 &

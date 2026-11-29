@@ -55,3 +55,7 @@ Together the games use 93 runtime and libc symbols, 47 of our functions and 45 o
 - **The C stack.** cc65 passes arguments on its own stack. Either the jump table copies each function's arguments between two stacks, or the C stack moves into the language card for about 1K.
 
 Until then, a big game can keep its art and tables in the auxiliary 64K, as Backgammon does, or be split into two overlays.
+
+## The C64's chat view and the set phrases
+
+The Apple chat view lists the parlor's set phrases above what has been said, when the parlor limits chat to them. The C64 program leaves the list out, because the resident program has 26 bytes left before the overlays begin at $9420, and the list takes about 160. The C64 player types `/phrases` to see them, and the note that a refused line brings says so. The list is turned on for a machine with `MACHINE_PHRASES` in its `machdefs.h` (`src/core/machine.h`). It would fit the C64 once the lobby is an overlay of its own, which the plan above frees about 6K for, or if the overlays start higher.

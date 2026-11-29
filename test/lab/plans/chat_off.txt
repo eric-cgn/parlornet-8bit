@@ -1,0 +1,33 @@
+# Chat at a parlor that has turned chat off (run.sh; the lab parlor started with
+# SETTINGS=test/lab/site/off.conf). At a Reversi table seated with the bot the Chat button is not there
+# (co_table: Help, Resign and Lobby), and Open-Apple-T still opens the chat view, where a line is refused
+# with the parlor's words (co_refused).
+wait 120
+caps
+title 1800
+waittext ParlorNet: connect 1200
+hold cfg_tutor 1 30
+type P
+waittext Name: 900
+type new\r
+waittext want 300
+type pat\r
+waittext password 600
+type Swordfish 1997\r
+waittext again 600
+type Swordfish 1997\r
+wait 400
+key ret
+wait 200
+arrows DDDDDDDD
+key ret
+wait 200
+key ret
+wait 400
+snap co_table
+oa T
+wait 60
+type hello\r
+wait 300
+snap co_refused
+exit

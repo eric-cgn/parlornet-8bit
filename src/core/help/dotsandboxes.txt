@@ -18,4 +18,4 @@ Players take turns drawing a line between two dots next to each other. A line th
 The board
 The columns of dots are a, b, c and on from the left, and the rows 1, 2, 3 and on from the top.
 
-/say, /note, /time and /resign work at every table, and /tutorial shows how the games work.
+/say, /note, /time, /report, /ignore and /resign work at every table, and /tutorial shows how the games work.

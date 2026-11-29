@@ -17,4 +17,4 @@ Sowing drops the pit's seeds one by one in the pits after it. In Kalah your stor
 
 The game ends when a row is empty, and the most seeds win.
 
-/say, /note, /time and /resign work at every table, and /tutorial shows how the games work.
+/say, /note, /time, /report, /ignore and /resign work at every table, and /tutorial shows how the games work.

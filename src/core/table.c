@@ -452,28 +452,29 @@ static void show_status(void)
     ui_status(sb);
 }
 
+/* (the title is made in part, which cut40 uses for one line at a time) */
 void g_title(void)
 {
-    static char b[42];
     unsigned char s;
     ui_ink(F_BLACK, F_WHITE);
-    strcpy(b, G ? G->name : (const char *)gtype);
-    strcat(b, " ");
-    strcat(b, utoa10(g_table));
-    strcat(b, ":");
-    for (s = 0; s < g_seats && strlen(b) < 26; ++s) {   /* (b: 25, " v " and 12 at most) */
-        strcat(b, s ? " v " : " ");
-        strncat(b, g_name(s), 40 - strlen(b));     /* names of 12 at 3 or 4 seats would overrun b */
+    strcpy(part, G ? G->name : (const char *)gtype);
+    strcat(part, " ");
+    strcat(part, utoa10(g_table));
+    strcat(part, ":");
+    for (s = 0; s < g_seats && strlen(part) < 26; ++s) {   /* (part: 25, " v " and 12 at most) */
+        strcat(part, s ? " v " : " ");
+        strncat(part, g_name(s), 40 - strlen(part));     /* names of 12 at 3 or 4 seats would overrun part */
     }
-    b[32] = 0;                          /* then the time signed in (clk_show) */
-    ui_textn(0, 0, b, 40);
+    part[32] = 0;                          /* then the time signed in (clk_show) */
+    ui_textn(0, 0, part, 40);
     ui_ink(F_WHITE, F_BLACK);
 }
 
 /* Chat, Help, Resign and Lobby, in that order, Resign only while the player plays. */
 static void frame_buttons(void)
 {
-    ui_button(0, BUTTON_Y, "Chat", B_CHAT);
+    if (chat_mode != CHAT_OFF)
+        ui_button(0, BUTTON_Y, "Chat", B_CHAT);
     ui_button(7, BUTTON_Y, "Help", B_HELP);
     if (g_seat >= 0 && g_started && !g_over)
         ui_button(14, BUTTON_Y, "Resign", B_RESIGN);
@@ -722,43 +723,94 @@ static void poll_events(void)
 }
 
 
-/* OA-T or Chat: what has been said at the table, the newest at the bottom, and a line to say more. */
-static void chat(void)
+#ifdef MACHINE_PHRASES
+/* With set phrases (CHL): each phrase as "n text", one after another along the rows from GAME_TOP, a row's
+   end starting the next. At most PHRASE_ROWS rows, and /phrases lists them all. */
+#define PHRASE_ROWS 9
+#define PHRASE_END (GAME_TOP + PHRASE_ROWS * 8)
+static unsigned char phrase_x, phrase_y;
+static void phrase_line(void)
 {
-    static char b[57];
+    unsigned char n = strlen(r_text + 4) + 2;
+    if (r_text[4] == 'M' || phrase_y >= PHRASE_END)     /* (CHL MODE) */
+        return;
+    if (phrase_x + n > 42) {
+        phrase_x = 0;
+        phrase_y += 8;
+        if (phrase_y >= PHRASE_END)
+            return;
+    }
+    ui_textn(phrase_x, phrase_y, r_text + 4, 40 - phrase_x);
+    phrase_x += n;
+}
+#endif
+
+/* A line being typed or made, one at a time: the chat line (chat), a command for g_cmd and the note that a
+   key means nothing (keys). */
+static char tb[57];
+
+/* OA-T or Chat: what has been said at the table, the newest at the bottom, and a line to say more. In
+   set-phrase mode the phrases are on top, and a number says one. A line that starts with a slash is a
+   command (/phrases, /report, /ignore ...): chat ends and returns 1, and tb holds the line. */
+static unsigned char chat(void)
+{
     const char *note = 0, *s;
     unsigned char i, y;
+#ifdef MACHINE_PHRASES
+    unsigned char top = GAME_TOP;
+#else
+#define top GAME_TOP
+#endif
     in_view = 1;
     for (;;) {
         ui_cls();
         g_title();
-        y = MSG_Y - 16;
+#ifdef MACHINE_PHRASES
+        if (chat_mode == CHAT_PRESET) {
+            phrase_x = 0;
+            phrase_y = GAME_TOP;
+            q_set("CHL");
+            r_each = phrase_line;
+            net_req();
+            top = phrase_y + 16;
+        }
+#endif
+        y = MSG_Y - 24;                 /* (the two rows above the Say line are for a note) */
         if (!chat_n)
             ui_text(0, y, "Nothing has been said here yet.");
-        for (i = chat_n; i && y >= GAME_TOP;) {
+        for (i = chat_n; i && y >= top;) {
             s = cut40(chat_l[--i]);     /* (a long line's second part, indented, is drawn first) */
             if (*s) {
                 ui_textn(2, y, s, 38);
                 y -= 8;
-                if (y < GAME_TOP)
+                if (y < top)
                     break;
             }
             ui_text(0, y, part);
             y -= 8;
         }
         ui_text(0, MSG_Y, "Say:");
-        ui_status(note ? note : (const char *)(K6 "Return: say it. " K3 "Esc: back to the game."));
-        note = 0;
-        b[0] = 0;
-        if (!ui_input(5, MSG_Y, 35, b, 56, 0) || !b[0])
+        if (note) {                     /* a note over 40 columns goes on over two rows */
+            s = cut40(note);
+            ui_text(0, MSG_Y - 16, part);
+            ui_text(0, MSG_Y - 8, s);
+            note = 0;
+        }
+        ui_status(K6 "Return: say it. " K3 "Esc: back to the game.");
+        tb[0] = 0;
+        if (!ui_input(5, MSG_Y, 35, tb, 56, 0))
+            tb[0] = 0;
+        if (!tb[0] || tb[0] == '/')
             break;
         q_set("CHT");
         q_num(g_table);
-        q_add(b);
+        q_add(tb);
         if (net_req() == R_OK)
             poll_events();
-        else if (r_final)
-            note = err_text(r_final);
+        else if (r_final) {             /* (the text is copied: the next reply takes the reply buffer) */
+            strncpy(tb, err_text(r_final), 56);
+            note = tb;
+        }
     }
     in_view = 0;
     chat_run = 0;
@@ -767,7 +819,9 @@ static void chat(void)
     if (stale)
         fetch(0);
     draw_all();
+    return tb[0];
 }
+#undef top
 
 /* Help k (machine.h, ovl_help) as pages over the screen: its first line is the title. The caller draws its
    screen again after. */
@@ -835,9 +889,8 @@ static void offer_look(void)
 
 void __fastcall__ g_cmd(const char *line)
 {
-    static char b[24];                  /* (out of the game's overlay, for frame.c on the IIe) */
-    strcpy(b, line);
-    after_cmd(cmd_send(g_table, b));
+    strcpy(tb, line);                   /* (out of the game's overlay, for frame.c on the IIe) */
+    after_cmd(cmd_send(g_table, tb));
 }
 
 /* A key or a click at the table: what table_play returns when it leaves the table, or 255 to stay. */
@@ -881,20 +934,21 @@ static unsigned char __fastcall__ keys(unsigned char k)
         g_help(g_ovl);
         draw_all();
     }
-    else if (k == (U_OA | 'T') || k == K_TAB)
-        chat();
+    else if (k == (U_OA | 'T') || k == K_TAB) {
+        if (chat())
+            return after_cmd(cmd_send(g_table, tb));
+    }
     else if (k == (U_OA | 'L'))
         refresh();
     else if (k == (U_OA | 'Q') || k == (U_OA | 'R'))
         return after_cmd(cmd_send(k == (U_OA | 'Q') ? 0 : g_table, k == (U_OA | 'Q') ? "/quit" : "/resign"));
     else if (k > U_OA && k < U_OA + 'Z' + 1) {
         /* a letter that means nothing in this game */
-        static char b[40];
-        strcpy(b, OA "H does nothing in ");
-        b[1] = k & 0x7F;
-        strcat(b, G ? G->name : (const char *)"this game");
-        strcat(b, ".");
-        g_message(b);
+        strcpy(tb, OA "H does nothing in ");
+        tb[1] = k & 0x7F;
+        strcat(tb, G ? G->name : (const char *)"this game");
+        strcat(tb, ".");
+        g_message(tb);
         ui_status("Press ? to see the keys.");
         st_dirty = 1;
     }

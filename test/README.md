@@ -397,3 +397,18 @@ The plans in `vice/plans`:
   reply: no start bit reaches the program, and the reply has no final line. The same polling over the
   SwiftLink (`IFACE=swift`) loses nothing. The program sends such a request again (`net_again` counts them),
   so the game goes on. Run them with `FAST=1`, which runs VICE at full speed.
+
+## The agreement question and the chat modes
+
+`lab/site/` has an example terms page (`terms.htm`) and three settings files for the lab parlor: `age13.conf` (new accounts must be 13 or older), `preset.conf` (chat is limited to the set phrases) and `off.conf` (chat is turned off). `lab/parlor.sh` and `vice/parlor.sh` take them as `TERMS=file` and `SETTINGS=file`. With a terms page the parlor asks every new account the agreement question and offers `show`, and the parlor's web extension serves the page, as a real parlor's does. The parlor needs a ParlorNet checkout from version 0.4.1 on.
+
+```
+PARLORNET=~/src/parlornet TERMS=test/lab/site/terms.htm SETTINGS=test/lab/site/age13.conf test/vice/parlor.sh
+test/vice/run.sh build/c64/parlornet.d64 test/vice/plans/signup_agree.txt test/out/signup_agree
+```
+
+- `plans/signup_agree.txt` (in `lab/plans` for the Apple IIe and in `vice/plans` for the C64) signs a new player up and takes the question through `show`, which shows the terms a screen at a time, Esc at More, which skips the rest, Esc at the question, which answers no and makes no account, and `yes`, which makes it.
+- `plans/chat_preset.txt` plays at a Reversi table in a parlor with `preset.conf`: a line that is not a phrase is refused with a note over two rows, a number says a phrase, and `/phrases`, `/say 5` and `/report` run from the chat view. The Apple IIe's plan also shows the phrase list on the chat view, which the C64's program leaves out for lack of room.
+- `plans/chat_off.txt` does the same with `off.conf`: the table has no Chat button.
+
+The MAME plans need the ROM sets, as the others do. `vice/parlor.sh` and `vice/run.sh` take `LABNAME` and `LABNET` to run a second lab beside the first.

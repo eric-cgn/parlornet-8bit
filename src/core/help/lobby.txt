@@ -8,8 +8,13 @@ The arrows move the pointer, and {RET} opens what it is on: a game of yours, an 
 {OA}Q signs out, after asking first.
 / opens the command line.
 
+---
+Lobby help
 Commands
 /who says who is online, and /top shows the best players.
 /open GAME opens a table.
 /tutorial shows how the games work.
+/report tells the operator about a player or a problem, and /ignore NAME leaves a player's chat out.
+/phrases lists the phrases when chat is limited to them.
+/terms shows the terms and privacy statement.
 /help lists every command.
