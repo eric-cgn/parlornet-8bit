@@ -1,0 +1,67 @@
+# Chat at a parlor that limits chat to its set phrases (the lab parlor with SETTINGS=test/lab/site/preset.conf).
+# At a Reversi table seated with the bot:
+#   1. The chat view (Commodore-T) and a line that is not a phrase: the parlor refuses it, and the note says
+#      so over two rows, whole (cp_refused). The C64's program has no room to list the phrases on the chat view.
+#   2. /phrases typed in the chat view runs as a command and shows the phrases as pages (cp_phrases); Esc
+#      closes them and the table comes back.
+#   3. A number says that phrase (cp_said). /say 5 does the same from the chat view (cp_say), and /report
+#      tells the operator. Its answer, "Your report was sent.", is on the message line only for a moment
+#      (cp_report, taken at once), and modem.log has it from the parlor.
+waittitle 6000
+title 3600
+set cfg_tutor 1
+waittext ParlorNet: connect 600
+type P
+waittext Name: 4800
+type new\r
+waittext want 300
+type cleo\r
+waittext password 600
+type Swordfish 1997\r
+waittext again 600
+type Swordfish 1997\r
+bitmap 1200
+wait 300
+click 200
+wait 1200
+click 8
+wait 200
+click 1
+wait 2400
+settle
+type /invite bot\r
+wait 900
+settle
+snap cp_table
+oa T
+wait 120
+settle
+snap cp_chat
+type Good morning everyone\r
+wait 300
+settle
+snap cp_refused
+type /phrases\r
+wait 400
+settle
+snap cp_phrases
+key esc
+wait 400
+settle
+snap cp_after_phrases
+oa T
+wait 120
+type 3\r
+wait 300
+settle
+snap cp_said
+type /say 5\r
+wait 600
+settle
+snap cp_say
+oa T
+wait 120
+type /report he said a bad word\r
+wait 5
+snap cp_report
+exit

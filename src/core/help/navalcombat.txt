@@ -19,4 +19,4 @@ The classic fleet has ships of 5, 4, 3, 3 and 2 squares, each placed across or d
 The shots
 Each grid shows the hits and the misses, and a ship goes down when every square of it is hit. The first to sink the whole fleet wins.
 
-/say, /note, /time and /resign work at every table, and /tutorial shows how the games work.
+/say, /note, /time, /report, /ignore and /resign work at every table, and /tutorial shows how the games work.

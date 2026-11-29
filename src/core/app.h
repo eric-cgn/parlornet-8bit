@@ -38,6 +38,9 @@ void setting_line(unsigned char row, const char *key, const char *what, const ch
 /* ParlorNet mode (parlor.c): returns 1 for the console, 0 for the start screen. */
 unsigned char parlor(void);
 extern char me[13];                     /* the signed-in name */
+extern unsigned char chat_mode;         /* what players may say, from the greeting's CHAT= */
+#define CHAT_PRESET 1                   /* only the parlor's set phrases */
+#define CHAT_OFF 2                      /* nothing (anything else, or no CHAT= field: free chat, 0) */
 #define SERVER_NAME_MAX 40             /* a host name such as parlornet.org, and longer */
 extern char server_name[SERVER_NAME_MAX + 1];   /* the greeting's name, always ended by a 0 */
 

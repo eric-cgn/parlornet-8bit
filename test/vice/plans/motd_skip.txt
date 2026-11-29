@@ -1,0 +1,27 @@
+# A long message of the day (the lab parlor with MOTDFILE=test/lab/site/motd_long.txt, 80 lines) stops at the
+# bottom of each screen with "More: press a key, Esc to skip". A key shows the next screen (mo_more2), and
+# Esc drops the rest of the message and goes on to the name prompt on a fresh screen (mo_skipped). The text
+# screen has none of the last lines then (mo_skipped.txt). The parlor goes on as usual: new asks for a name
+# (mo_new).
+waittitle 6000
+title 3600
+set cfg_tutor 1
+waittext ParlorNet: connect 600
+type P
+waittext More 1800
+wait 30
+snap mo_more1
+key ret
+waittext More 900
+wait 30
+snap mo_more2
+key esc
+waittext Name: 1800
+wait 30
+snap mo_skipped
+dumptext mo_skipped
+type new\r
+waittext want 900
+wait 30
+snap mo_new
+exit
