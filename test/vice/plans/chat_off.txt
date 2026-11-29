@@ -1,0 +1,36 @@
+# Chat at a parlor that has turned chat off (the lab parlor with SETTINGS=test/lab/site/off.conf). At a Reversi
+# table seated with the bot, the Chat button is not there (co_table, with Help, Resign and Lobby), and
+# Commodore-T opens the chat view, where a line is refused with the parlor's words (co_refused).
+waittitle 6000
+title 3600
+set cfg_tutor 1
+waittext ParlorNet: connect 600
+type P
+waittext Name: 4800
+type new\r
+waittext want 300
+type cleo\r
+waittext password 600
+type Swordfish 1997\r
+waittext again 600
+type Swordfish 1997\r
+bitmap 1200
+wait 300
+click 200
+wait 1200
+click 8
+wait 200
+click 1
+wait 2400
+settle
+type /invite bot\r
+wait 900
+settle
+snap co_table
+oa T
+wait 120
+type hello\r
+wait 300
+settle
+snap co_refused
+exit

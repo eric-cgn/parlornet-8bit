@@ -345,11 +345,75 @@ static void hangup(void)
 }
 #endif
 
-/* An INF line of the sign-in, shown as it comes. */
+static void screen(void)
+{
+    txt_mode();
+    txt_top = 0;
+    txt_bot = 24;
+    txt_clear();
+    title_bar("ParlorNet", CONSOLE_KEYS);
+    txt_top = 2;                        /* the title bar stays when the text scrolls */
+    txt_goto(0, 2);
+}
+
+/* The screen is full: wait for a key on the bottom row, then go on at the top of a fresh screen. Esc
+   says the rest of the text is not wanted (1). */
+static unsigned char more(void)
+{
+    unsigned char k;
+    txt_goto(0, 23);
+    txt_inv = 1;
+    say(" More: press a key, Esc to skip ");
+    txt_inv = 0;
+    while (!(k = kbd_get()))
+        ;
+    screen();
+    return k == K_ESC;
+}
+
+static unsigned char skip;              /* the player skipped the rest of a text: its lines are read, not shown */
+
+/* A line of a text (the message of the day, the terms), shown as it comes (a page of the reply is in
+   already, so the line waits while the player reads). A line that fits the row is shown as it is, spaces and
+   all (an ASCII layout, a blank line); a longer one (up to 73 characters) is wrapped and takes at most three
+   rows. */
+static void text_line(const char *p)
+{
+    unsigned char n;
+    if (skip)
+        return;
+    n = strlen(p);
+    if (txt_y + (n > 40 ? 3 : 1) > 23 && more()) {
+        skip = 1;
+        return;
+    }
+    if (n > 40)
+        show_wrapped(p);
+    else if (n < 40)
+        sayln(p);
+    else
+        say(p);                         /* 40: the row's end starts the next */
+}
+
+static void motd_line(void)
+{
+    if (strncmp(r_text, "MOTD", 4) != 0)
+        return;
+    text_line(r_text[4] ? r_text + 5 : "");
+    r_stop = skip;                      /* (nothing else follows it, so the parlor's rest is dropped) */
+}
+
+/* A line of the sign-in: an INF line is shown at once, a TXT line (the terms, after show) as text on a screen
+   of its own. The question follows the text, so the rest of a skipped text is read and dropped. */
 static void inf_line(void)
 {
     if (strncmp(r_text, "INF", 3) == 0)
         show_wrapped(r_text[3] ? r_text + 4 : " ");
+    else if (strncmp(r_text, "TXT", 3) == 0) {
+        if (!r_n)
+            screen();
+        text_line(r_text[3] ? r_text + 4 : "");
+    }
 }
 
 /* The sign-in dialog after USER, REG or HELO. 1 when signed in, 0 when refused, 2 for the console. */
@@ -361,6 +425,7 @@ static unsigned char dialogue(void)
     char *label, *p;
     for (;;) {
         r_each = inf_line;
+        skip = 0;
         kind = net_req();
         if (kind == R_OK)
             return 1;
@@ -417,9 +482,8 @@ static unsigned char dialogue(void)
             k = txt_input(ans, 64, secret);
             if (k >= 2)
                 return k;
-            if (!k) {
-                strcpy(ans, "-");       /* Escape: an answer that is refused, ending the dialog */
-            }
+            if (!k)                     /* Escape: an answer that is refused, ending the dialog (no, to the agreement) */
+                strcpy(ans, strcmp(field, "agree") ? "-" : "no");
         }
         q_set("AUT");
         q_add(field);
@@ -435,48 +499,6 @@ static void prefs_load(void)
         mono = r_text[11] == 'm';       /* (its one line) */
 }
 
-static void screen(void)
-{
-    txt_mode();
-    txt_top = 0;
-    txt_bot = 24;
-    txt_clear();
-    title_bar("ParlorNet", CONSOLE_KEYS);
-    txt_top = 2;                        /* the title bar stays when the text scrolls */
-    txt_goto(0, 2);
-}
-
-/* The screen is full: wait for a key on the bottom row, then go on at the top of a fresh screen. */
-static void more(void)
-{
-    txt_goto(0, 23);
-    txt_inv = 1;
-    say(" More: press a key ");
-    txt_inv = 0;
-    ui_wait_key();
-    screen();
-}
-
-/* A line of the message of the day, shown as it comes (a page of the reply is in already, so the line
-   waits while the player reads). A line that fits the row is shown as it is, spaces and all (an ASCII
-   layout, a blank line); a longer one (up to 73 characters) is wrapped and takes at most three rows. */
-static void motd_line(void)
-{
-    const char *p;
-    unsigned char n;
-    if (strncmp(r_text, "MOTD", 4) != 0)
-        return;
-    p = r_text[4] ? r_text + 5 : "";
-    n = strlen(p);
-    if (txt_y + (n > 40 ? 3 : 1) > 23)
-        more();
-    if (n > 40)
-        show_wrapped(p);
-    else if (n < 40)
-        sayln(p);
-    else
-        say(p);                         /* 40: the row's end starts the next */
-}
 
 /* The sign-in overlay's entry: connect if the line has not been greeted yet, then sign in.
    Returns 0 for the start screen, 1 for the console, 3 to close the connection, 4 when signed in. */
@@ -577,10 +599,15 @@ connect:
     }
     strncpy(server_name, wn > 1 ? w[1] : "parlor", SERVER_NAME_MAX);
     server_name[SERVER_NAME_MAX] = 0;
-    auth_none = 0;
-    for (k = 2; k < wn; ++k)
+    auth_none = chat_mode = 0;
+    for (k = 2; k < wn; ++k) {
         if (is(w[k], "AUTH=none"))
             auth_none = 1;
+        else if (is(w[k], "CHAT=preset"))
+            chat_mode = CHAT_PRESET;
+        else if (is(w[k], "CHAT=off"))
+            chat_mode = CHAT_OFF;
+    }
     connected = 1;
     q_set("Connected to ");
     q_cat(server_name);
@@ -590,6 +617,7 @@ connect:
     /* The message of the day, all of it, a screen at a time. */
     q_set("MOTD");
     r_each = motd_line;
+    skip = 0;
     if (net_req() == R_OK && txt_y > 20)
         more();                         /* (no room left for the name prompt below it) */
     if (net_lost)

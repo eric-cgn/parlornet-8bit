@@ -23,6 +23,8 @@
      MACHINE_GRBSS    defined: the buffers of the command line, the dialogs and the status line go in the
                       GRBSS segment, memory that is theirs only while the graphics screen shows (the C64's
                       text screen).
+     MACHINE_PHRASES  defined: the Chat screen lists the parlor's set phrases when chat is limited to them
+                      (a machine with no room in its program for the code leaves it out; /phrases works anyway).
    Names and key legends
      MACHINE_NAME     "the Apple II", "the C64": in "This game is not on ... yet."
      OA, CA           the font's characters for the command key ("\x7F") and a second one ("\x80"). Every

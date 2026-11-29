@@ -125,6 +125,7 @@ static unsigned char console(void)
 }
 
 char me[13];
+unsigned char chat_mode;
 char server_name[SERVER_NAME_MAX + 1];
 
 /* ParlorNet mode: the sign-in (an overlay), then the lobby, until the player asks for the console

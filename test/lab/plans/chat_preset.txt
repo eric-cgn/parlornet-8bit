@@ -1,0 +1,55 @@
+# Chat at a parlor that limits chat to its set phrases (run.sh; the lab parlor started with
+# SETTINGS=test/lab/site/preset.conf). At a Reversi table seated with the bot:
+#   1. The chat view (Open-Apple-T) lists the phrases above what has been said (cp_chat).
+#   2. A line that is not a phrase is refused, and the note says so over two rows, whole (cp_refused).
+#   3. A number says that phrase, and the chat view shows it (cp_said).
+#   4. /phrases typed in the chat view runs as a command: the phrases as pages (cp_phrases). Esc closes
+#      them and the table comes back. Then /say 5 and /report from the chat view (cp_say, cp_report).
+wait 120
+caps
+title 1800
+waittext ParlorNet: connect 1200
+hold cfg_tutor 1 30
+type P
+waittext Name: 900
+type new\r
+waittext want 300
+type pat\r
+waittext password 600
+type Swordfish 1997\r
+waittext again 600
+type Swordfish 1997\r
+wait 400
+key ret
+wait 200
+arrows DDDDDDDD
+key ret
+wait 200
+key ret
+wait 400
+oa T
+wait 60
+snap cp_chat
+type Good morning everyone\r
+wait 300
+snap cp_refused
+type 3\r
+wait 400
+snap cp_said
+type /phrases\r
+wait 300
+snap cp_phrases
+key esc
+wait 300
+snap cp_after_phrases
+oa T
+wait 60
+type /say 5\r
+wait 400
+snap cp_say
+oa T
+wait 60
+type /report he said a bad word\r
+wait 400
+snap cp_report
+exit

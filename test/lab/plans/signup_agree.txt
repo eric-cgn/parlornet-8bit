@@ -1,0 +1,65 @@
+# Signing up at a parlor that asks the agreement question (run.sh; the lab parlor started with
+# TERMS=test/lab/site/terms.htm SETTINGS=test/lab/site/age13.conf). The question is a typed one: the
+# explanation lines stay above it, and the label is "Type yes to agree, or show" (the program asks for
+# pages, so show is offered).
+#   1. pat types show. The terms come as text on a screen of their own, with a More line at the bottom
+#      (ag_terms1, ag_terms2), then the explanation and the question come again (ag_again).
+#   2. Esc at More skips the rest of the terms and goes back to the question (ag_skipped).
+#   3. Esc at the question answers no: the sign-up ends with the parlor's words and no account is made
+#      (ag_esc).
+#   4. A new sign-up, and yes makes the account: the lobby comes up (ag_lobby).
+wait 120
+caps
+title 1800
+waittext ParlorNet: connect 1200
+hold cfg_tutor 1 30
+type P
+waittext Name: 900
+type new\r
+waittext want 300
+type pat\r
+waittext password 600
+type Swordfish 1997\r
+waittext again 600
+type Swordfish 1997\r
+waittext agree 900
+wait 60
+snap ag_question
+type show\r
+waittext More 900
+wait 30
+snap ag_terms1
+key ret
+waittext More 900
+wait 30
+snap ag_terms2
+key esc
+waittext agree 900
+wait 60
+snap ag_skipped
+type show\r
+waittext More 900
+key ret
+waittext More 900
+key ret
+waittext More 900
+key ret
+waittext agree 900
+wait 60
+snap ag_again
+key esc
+wait 300
+snap ag_esc
+waittext Name: 900
+type new\r
+waittext want 300
+type pat\r
+waittext password 600
+type Swordfish 1997\r
+waittext again 600
+type Swordfish 1997\r
+waittext agree 900
+type yes\r
+wait 600
+snap ag_lobby
+exit
