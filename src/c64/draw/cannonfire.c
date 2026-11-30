@@ -604,7 +604,7 @@ static void cf_draw(void)
 static void cf_event(void)
 {
     unsigned char i, s;
-    if (is(w[3], "FIRE") && wn > 6) {
+    if (ev_kind == RP_FIRE && wn > 6) {
         ui_hide();
         if (live && g_on)
             guns();
@@ -620,13 +620,13 @@ static void cf_event(void)
         if (live)
             guns();                     /* the barrel turns to the shot's angle */
         ui_show();
-    } else if (is(w[3], "TRJ")) {
+    } else if (ev_kind == RP_TRJ) {
         for (i = 4; i + 1 < wn && ntr < 18; i += 2) {
             tr_x[ntr] = w[i][0] == '-' ? 255 : num(w[i]);
             tr_y[ntr] = w[i + 1][0] == '-' ? 0 : num(w[i + 1]) > 255 ? 255 : num(w[i + 1]);
             ++ntr;
         }
-    } else if ((is(w[3], "HIT") && wn > 6) || (is(w[3], "OUT") && wn > 4)) {
+    } else if ((ev_kind == RP_HIT && wn > 6) || (ev_kind == RP_OUT && wn > 4)) {
         if (!live)
             return;
         s = w[3][0] == 'H';
@@ -635,7 +635,7 @@ static void cf_event(void)
             trajectory();
         fly(s, s ? num(w[4]) : 0, s ? num(w[5]) : 0, s ? num(w[6]) : 0);
         ui_show();
-    } else if (is(w[3], "ZCH") && wn > 5) {
+    } else if (ev_kind == RP_ZCH && wn > 5) {
         ui_hide();
         crater();
         ui_show();

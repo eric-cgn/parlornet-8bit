@@ -91,7 +91,7 @@ static unsigned char close_parlor(void)
 #if MACHINE_SERIAL
     k = dialing && ovl_load(OVL_SIGNIN);
 #endif
-    q_set("BYE");
+    q_req(RQ_BYE);
     net_req();
     connected = 0;
     if (eth_on)
@@ -171,7 +171,7 @@ quit:
             signin_note = 2;
         } else {
             if (k != 3) {               /* (3: signed out already, by /quit) */
-                q_set("OUT");
+                q_req(RQ_SIGNOUT);
                 net_req();
             }
             signin_note = 1;

@@ -1,6 +1,6 @@
 /* ParlorNet: Backgammon (docs/types/backgammon-1.md). The server rolls the dice and lists every legal step (M
    lines); a step is chosen by clicking the point to move from, then the point to move to (or the tray, to
-   bear off). A turn is staged: each step is a MOV, then Done sends END, and Undo takes a step back. The board
+   bear off). A turn is staged: each step is a MOVE, then Done sends END, and Undo takes a step back. The board
    is turned so that the player's home is at the bottom (view), on the right or, mirrored, on the left (left;
    kept on the server as the preference bghome). Only the drawing is mirrored: the points keep their numbers.
 
@@ -84,31 +84,31 @@ static void said(void)
     unsigned char s = num(w[4]);
     if (s == (unsigned char)g_seat)
         return;
-    if (is(w[3], "ROLL") && wn > 6) {
+    if (ev_kind == RP_ROLL && wn > 6) {
         strcat(g_who(s), " rolled ");
         strcat(g_last, w[5]);
         strcat(g_last, " and ");
         strcat(g_last, w[6]);
         moved = 0;
-    } else if (is(w[3], "STEP") && wn > 6 && g_last[0] && strlen(g_last) < 36) {
+    } else if (ev_kind == RP_STEP && wn > 6 && g_last[0] && strlen(g_last) < 36) {
         strcat(g_last, moved ? " and " : " and moved ");
         strcat(g_last, w[5]);
         strcat(g_last, "-");
         strcat(g_last, w[6]);
         moved = 1;
-    } else if (is(w[3], "DBL") && wn > 5) {
+    } else if (ev_kind == RP_DBL && wn > 5) {
         strcat(g_who(s), " doubled to ");
         strcat(g_last, w[5]);
-    } else if (is(w[3], "TAKE") || is(w[3], "DROP"))
+    } else if (ev_kind == RP_TAKE || ev_kind == RP_DROP)
         strcat(g_who(s), w[3][0] == 'T' ? " accepted the double" : " declined the double");
-    else if (is(w[3], "PASS"))
+    else if (ev_kind == RP_PASS)
         strcat(g_who(s), " could not move");
 }
 
 static void bg_event(void)
 {
     said();
-    if (nq < MAXQ && is(w[3], "STEP") && wn > 6) {
+    if (nq < MAXQ && ev_kind == RP_STEP && wn > 6) {
         q_s[nq] = num(w[4]) & 1;
         q_f[nq] = w[5][0] == 'b' ? 0 : num(w[5]);        /* 0 the bar */
         q_t[nq] = w[6][0] == 'o' ? 25 : num(w[6]);       /* 25 the tray */
@@ -173,9 +173,13 @@ static void board_view(void)
     view = g_seat == 1 ? 1 : 0;
     if (!home_read) {
         home_read = 1;
-        q_set("PRF GET bghome");
-        if (net_req() == R_OK && r_n && strncmp(r_text, "PRF bghome l", 12) == 0)
-            left = 1;
+        q_req(RQ_PREFS);
+        q_add("GET");
+        q_add("bghome");
+        if (net_req() == R_OK && r_n) {
+            words(r_text);
+            left = wn > 2 && w[2][0] == 'l';
+        }
     }
 }
 
@@ -321,7 +325,9 @@ static unsigned char bg_key(unsigned char k)
     }
     if (k == (U_OA | 'H')) {
         left ^= 1;
-        q_set("PRF SET bghome");
+        q_req(RQ_PREFS);
+        q_add("SET");
+        q_add("bghome");
         q_add(left ? "left" : "right");
         net_req();
         g_redraw();
@@ -389,7 +395,10 @@ static void bg_empty(void)
     owner = -1;
 }
 
+/* The kinds of event the game shows (table.c asks for them while the game runs). */
+static const unsigned char kinds[] = {RP_ROLL, RP_STEP, RP_DBL, RP_TAKE, RP_DROP, RP_PASS, 0};
+
 #pragma rodata-name (push, "OVHDR")
 const struct game g_backgammon = {"backgammon", "Backgammon", bg_begin, bg_line, bg_draw, bg_click, bg_key, 0,
-                                  bg_event, bg_hover, bg_offer, bg_say, bg_empty};
+                                  bg_event, bg_hover, bg_offer, bg_say, bg_empty, kinds};
 #pragma rodata-name (pop)
