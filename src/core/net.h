@@ -4,14 +4,14 @@
 #include "names.h"
 
 /* The reply to a request comes a line at a time. A page of it is read whole into the reply buffer, and then
-   each data line in turn is copied to r_text (80 characters at most) and handed to r_each, when it is set;
+   each data line in turn is copied to r_text (127 characters at most) and handed to r_each, when it is set;
    r_n counts the lines handed out so far, so a handler starts afresh when r_n is 0 (a reply asked for again
    after a broken one starts over). Whatever a handler keeps it copies into its own variables, since r_text
    is the next line's soon after. A reply too long for the buffer comes in parts, each ended by MORE, and
    the next part is asked for (MORE) once this one's lines are handed out. The final line (OK, ERROR or ASK)
    ends the reply. A line is fields separated by TAB. After it, r_text holds the last data line, which is enough for a reply of one line.
    net_req sets r_each back to 0. */
-extern char r_text[81];
+extern char r_text[128];
 extern unsigned char r_n;               /* data lines handed out */
 extern void (*r_each)(void);            /* called for each data line, or 0 */
 extern unsigned char r_stop;            /* r_each sets it to take no more lines: the rest of the reply is
@@ -34,6 +34,10 @@ char *__fastcall__ net_keep(const char *s);  /* keep s (r_text, or the end of it
 void net_paged(void);                   /* PAGE: the parlor sends what fits the reply buffer at a time */
 char *net_rbuf(void);                   /* the reply buffer, RBUF bytes from a page's start, which the help
                                            pages borrow */
+/* A line is 127 characters at most, not counting its ending (the parlor sends no longer one and refuses a longer
+   request), so r_text and q hold a line and its 0. */
+#define LINE_MAX 127
+
 #ifndef RBUF
 #define RBUF 1024                       /* (a machine may set its own in machdefs.h) */
 #endif
@@ -49,19 +53,25 @@ void net_text(void);                    /* an r_each that keeps the reply's line
 
 /* The request being built. The names of requests and of replies and event kinds are in two tables, and each
    has a constant (names.h, made from names.txt): RQ_MOVE, RP_EVENT. A name is never written out in the code. */
-extern char q[84];
+extern char q[128];
 void __fastcall__ q_set(const char *s);      /* q is s: a text that is no request (the dialer's, a message) */
 void __fastcall__ q_req(unsigned char rq);   /* q is the request RQ_xxx */
 void __fastcall__ q_add(const char *s);      /* a TAB, then s (a TAB in s becomes four spaces) */
 void __fastcall__ q_num(unsigned int n);     /* a TAB, then n */
 void __fastcall__ q_cat(const char *s);      /* s, no TAB before it */
+void __fastcall__ q_words(const char *s);    /* a TAB, then s with each space a TAB: a move's words */
+extern unsigned char q_room;
+void __fastcall__ q_kinds(const unsigned char *k);  /* the kinds RP_xxx, ended by 0, with commas onto q: the
+                                           whole names that leave q_room more characters on the line */
 
 /* Splitting a line into fields (in place). */
 #define MAXW 40
 extern char *w[MAXW];
 extern unsigned char wn;
+extern unsigned char w_sep;             /* words() cuts at this: a TAB, or a space to cut a text of words */
 unsigned char __fastcall__ words(char *line);    /* at each TAB; an empty field stays */
-unsigned char __fastcall__ line_is(const char *line, unsigned char rp);  /* line starts with it (then a TAB or ends) */
+unsigned char __fastcall__ rp_find(const char *s);   /* the constant RP_xxx of the reply name or event kind s, or 255 */
+unsigned char __fastcall__ is_rp(const char *s, unsigned char rp);   /* s is the reply name or event kind */
 unsigned char __fastcall__ is(const char *word, const char *s);   /* word equals s */
 unsigned int __fastcall__ num(const char *s);
 int __fastcall__ snum(const char *s);

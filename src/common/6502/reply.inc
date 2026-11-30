@@ -4,7 +4,7 @@
 ; unsigned int ser_reply(void): read a page of a reply into sr_buf (at most sr_max bytes), as lines ended by
 ; a 0, until a line that starts with OK, ERROR, ASK, NO C (a modem's NO CARRIER) or MORE (which ends a
 ; part with more to come) has ended, or, with sr_any set, any line; or until sr_ticks pass without a
-; byte. Empty lines are skipped, a line is kept to 80 characters, and what does not fit is dropped. A TAB is
+; byte. Empty lines are skipped, a line is kept to 127 characters, and what does not fit is dropped. A TAB is
 ; kept, and every other byte below a space is dropped. Once
 ; part of the page has come, sr_gap ticks without a byte end it too (a page comes in one piece, so a pause
 ; in it means a byte was lost on the line). sr_final is the last line's first character (O, E, A, N, or M
@@ -79,7 +79,7 @@ sr_byte:
         cmp     #32
         bcc     sr_new
 :       ldx     sr_len
-        cpx     #80
+        cpx     #127
         bcs     sr_new
         cpx     #4
         bcs     :+

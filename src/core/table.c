@@ -1,6 +1,8 @@
-/* ParlorNet: a table. The view is fetched with VUE and drawn by the game; a move is
-   sent with MOV and the view is fetched again, so the screen shows only what the server confirms. While
-   it is another player's move, SIN asks every few seconds what has happened. */
+/* ParlorNet: a table. The table is read with EVENTS, which brings the events after the program's own number
+   n and, as the newest BOARD's body, the board that the game draws. A move is sent with MOVE and a read word,
+   so the reply carries the events and the board that follow it, and the screen shows only what the server
+   confirms. While it is another player's move, EVENTS asks every few seconds what has happened. The
+   numbers of the events run on without a gap, so a reply that breaks them has lost a line and is read again. */
 #include <string.h>
 #include "machine.h"
 #include "net.h"
@@ -53,12 +55,15 @@ static char chat_l[CHAT_N][CHAT_W];
 static unsigned int mused;
 /* The message line shows chat (chat_on): line chat_tk, and a line longer than the screen goes on over the
    status line (msg_line). New lines step past on it (chat_run), one every 3 seconds, until a key or a
-   click; the newest then stays. ev_seq is where SIN asks from (the server's own mark moves on with VUE,
-   which would skip chat), v_seq the view's: events up to it are drawn already. */
-static unsigned char chat_n, chat_on, chat_run, chat_tk, in_view, stale;
-static unsigned int chat_at, ev_seq, v_seq;
+   click; the newest then stays. ev_n is the number of the last event read, where the next request
+   starts. */
+static unsigned char chat_n, chat_on, chat_run, chat_tk, in_view;
+static unsigned char board_in;          /* a board came with the events just read */
+unsigned char ev_kind;                  /* the kind of the event the game's event handler is given (RP_xxx) */
+static unsigned char ev_mode;           /* what is asked for (ev_kinds) */
+static unsigned int chat_at, ev_n;
 static const struct game *G;
-static unsigned char clk_seat, have_clk, view_g;
+static unsigned char clk_seat, have_clk;
 static unsigned long clk_secs;
 static unsigned int clk_at;
 static char gtype[16];
@@ -169,16 +174,14 @@ static void chat_step(void)
     chat_show();
 }
 
-/* The table's line in LST: the names in its seats. Only that line is asked for (table=), and the reply
+/* The table's line in LIST: the names in its seats. Only that line is asked for (table=), and the reply
    stops once it has come. */
 static void name_line(void)
 {
     unsigned char s;
     char *p;
-    if (strncmp(r_text, "TAB ", 4) != 0)
-        return;
     words(r_text);
-    if (wn < 7 || num(w[1]) != g_table)
+    if (wn < 7 || !is_rp(w[0], RP_TABLE) || num(w[1]) != g_table)
         return;
     r_stop = 1;
     strncpy(g_rules, w[3], 12);
@@ -206,7 +209,8 @@ static void name_line(void)
 
 static void load_names(void)
 {
-    q_set("LST table=");
+    q_req(RQ_LIST);
+    q_add("table=");
     q_cat(utoa10(g_table));
     r_each = name_line;
     net_req();
@@ -214,47 +218,25 @@ static void load_names(void)
 
 static void poll_events(void);
 
-static unsigned char v_show, v_newer;
-
-/* A line of the view. Its first, "V type seq", starts it: the last view's lines are forgotten (the game's
-   begin), unless events came after the last SIN (v_show), which are read first; the reply then stops. (A
-   parlor's notice, INF, may come before it.) */
-static void view_line(void)
+/* A line of a body: of the static data (RULES) or of the board (BOARD). The game reads what it draws from. */
+static void body_line(void)
 {
     static unsigned char n;
     static char *l;
     l = r_text;
-    if (l[0] == 'V' && l[1] == ' ') {
-        words(l);
-        if (wn > 2) {
-            if (v_show && num(w[2]) > ev_seq) {
-                v_newer = r_stop = 1;
-                return;
-            }
-            v_seq = num(w[2]);
-            strncpy(gtype, w[1], 15);
-        }
-        m_n = 0;
-        mused = 0;
-        stale = 0;
-        g_bot = 0;
-        have_clk = 0;
-        g_status[0] = 0;
-        g_started = 0;
-        if (G)
-            G->begin();
-        return;
-    }
-    if (l[0] == 'S' && l[1] == ' ') {
+    if (l[0] == 'S' && l[1] == 9) {
         strncpy(g_status, l + 2, 40);
         g_status[40] = 0;
         return;
     }
-    if (l[0] == 'M' && l[1] == ' ') {
+    if (l[0] == 'M' && l[1] == 9) {
         n = strlen(l + 2);
         if (m_n < MAXM && mused + n + 1 <= sizeof mbuf) {
             m_tok[m_n++] = mbuf + mused;
             strcpy(mbuf + mused, l + 2);
+            for (l = mbuf + mused; *l; ++l)     /* (a move's words with spaces, as the games write them) */
+                if (*l == 9)
+                    *l = ' ';
             mused += n + 1;
         }
         return;
@@ -262,10 +244,11 @@ static void view_line(void)
     words(l);
     if (!wn)
         return;
-    if (is(w[0], "W") && wn > 1) {
+    n = rp_find(w[0]);
+    if (w[0][0] == 'W' && !w[0][1] && wn > 1) {
         g_started = 1;
         g_turn = (w[1][0] == '-') ? -1 : (signed char)num(w[1]);
-    } else if (is(w[0], "CLK") && wn > 2) {
+    } else if (n == RP_CLK && wn > 2) {
         g_started = 1;
         have_clk = 1;
         clk_seat = num(w[1]);
@@ -273,73 +256,16 @@ static void view_line(void)
         for (l = w[2]; *l >= '0' && *l <= '9'; ++l)
             clk_secs = clk_secs * 10 + (*l - '0');
         clk_at = ticks;
-    } else if (is(w[0], "BOT")) {
+    } else if (n == RP_BOT) {
         for (n = 1; n < wn; ++n)
             g_bot |= 1 << num(w[n]);
-    } else if (is(w[0], "T") && wn > 2) {
+    } else if (w[0][0] == 'T' && !w[0][1] && wn > 2) {
         n = num(w[1]);
         if (n < 8)
             g_score[n] = snum(w[2]);
     }
     if (G)
         G->line();
-}
-
-/* Fetch the view: 1 if it came. With show (the table on the screen), events that came after the last SIN
-   and before the view are shown first, as they would have been: SIN reads them, then the view is fetched
-   again, up to show times. An opponent who moves while the player's own move is being shown (the bot
-   answers within a second or two) would otherwise be seen only in the view, their move's events
-   skipped. The view is drawn only after its final OK, so a broken one is never shown. */
-static unsigned char __fastcall__ fetch(unsigned char show)
-{
-    unsigned char n, asked_g = !view_g;
-again:
-    q_set("VUE");
-    q_num(g_table);
-    q_add(view_g ? "T" : "GT");
-    if (!G || !G->no_m)
-        q_cat("M");
-    v_show = show;
-    v_newer = 0;
-    r_each = view_line;
-    if (net_req() != R_OK) {
-        if (r_final)
-            g_message(err_text(r_final));
-        return 0;
-    }
-    if (v_newer) {
-        --show;
-        in_view = 1;                    /* (no refresh from SIN: this is one) */
-        poll_events();
-        in_view = 0;
-        goto again;
-    }
-    if (strcmp(g_status, "Waiting for players") == 0)
-        g_started = 0;
-    if (!g_started) {                   /* the game's empty board, while the table waits */
-        g_turn = -1;
-        if (G && G->empty)
-            G->empty();
-    }
-    g_over = strncmp(g_status, "Game over", 9) == 0 || (g_started && g_turn < 0);
-    g_myturn = g_seat >= 0 && g_turn == g_seat && !g_over && g_started;
-    /* The geometry (G) is asked for in every view until the game has begun, since a parlor may send it
-       only then. Once a view of the game under way has brought it, draw everything, because a board drawn
-       before it may lack what the geometry says. */
-    if (asked_g && g_started) {
-        view_g = 1;
-        g_full = 1;
-    }
-    /* A seat filled since the names were read: read them again (the view has no names). */
-    if (g_started)
-        for (n = 0; n < g_seats; ++n)
-            if (!g_names[n][0] || g_names[n][0] == '-') {
-                load_names();
-                g_full = 1;
-                break;
-            }
-    fresh = 1;
-    return 1;
 }
 
 /* The seconds left on the clock now. */
@@ -390,8 +316,10 @@ static void show_status(void)
     else if (g_over) {
         /* "Game over: win 1 37-27", "Game over: ann resigned": the parlor's words, in a sentence */
         put("Game over.");
-        strncpy(ov, g_status + 10, 40);
+        strncpy(ov, g_status + 11, 39);     /* (after "Game over: ") */
+        w_sep = ' ';
         words(ov);
+        w_sep = 9;
         if (wn > 1 && is(w[0], "win")) {
             put(" ");
             put(g_name(num(w[1])));
@@ -528,12 +456,9 @@ static void redraw(void)
     ui_show();
 }
 
-/* Fetch and draw again. */
-static void refresh(void)
+/* A new board has come: drawn, everything when the game or the table changed. */
+static void show_board(unsigned char was, unsigned char wasover)
 {
-    unsigned char was = g_started, wasover = g_over;
-    if (!fetch(3))
-        return;
     if (g_full || was != g_started || wasover != g_over)
         draw_all();
     else
@@ -544,105 +469,93 @@ static void refresh(void)
    (pass_watch, while send_move reads them). */
 static unsigned char passed, pass_watch;
 
-static unsigned char send_move(const char *verb, const char *tokens)
+/* What EVENTS asks for: the kinds that show at the table. The first read (ev_n 0) also takes the static data
+   (RULES) and, with the flag L, only the last few events. A table that waits takes who joins and leaves. A
+   running game adds its own kinds, which it shows as the other player's move. Mode 2 asks for the board alone
+   again, from the start. The names go on while they fit the line with room more characters. */
+static const unsigned char k_board[] = {RP_BOARD, 0};
+static const unsigned char k_first[] = {RP_BOARD, RP_CHAT, RP_CLIENT, RP_RULES, RP_JOIN, 0};
+static const unsigned char k_wait[] = {RP_BOARD, RP_CHAT, RP_CLIENT, RP_JOIN, RP_LEAVE, 0};
+static const unsigned char k_run[] = {RP_BOARD, RP_CHAT, RP_CLIENT, 0};
+
+static void __fastcall__ ev_kinds(unsigned char room)
 {
-    unsigned char k;
-    q_set(verb);
-    q_num(g_table);
-    if (tokens)
-        q_add(tokens);
-    k = net_req();
-    g_reply_more = g_reply_done = 0;
-    if (k == R_OK) {
-        if (strcmp(r_final, "OK more") == 0)
-            g_reply_more = 1;
-        if (strcmp(r_final, "OK done") == 0)
-            g_reply_done = 1;
-        g_message("");
-        /* the events since the view, ours and any that came after them (the bot answers at once and
-           the view may show its turn already), then the view: the game draws from both */
-        stale = 1;
-        passed = 0;
-        pass_watch = !tokens || !is(tokens, "PASS");    /* (but not after a pass of our own) */
-        poll_events();
-        pass_watch = 0;
-        if (stale)
-            refresh();
-        if (passed)
-            g_message("No legal move, so the turn passed.");
-        return 1;
-    }
-    if (net_unsure) {
-        /* the reply came broken: the events and the view say whether the move took */
-        stale = 1;
-        poll_events();
-        if (stale)
-            refresh();
-    } else if (r_final)
-        g_message(err_text(r_final));
-    return 0;
+    q_room = room;
+    q_kinds(ev_mode == 2 ? k_board : !ev_n ? k_first : g_started ? k_run : k_wait);
+    if (ev_n && g_started && G && G->kinds)
+        q_kinds(G->kinds);
 }
 
-unsigned char __fastcall__ g_move(const char *tokens)
-{
-    return send_move("MOV", tokens);
-}
-
-unsigned char g_end(void)
-{
-    return send_move("END", 0);
-}
-
-unsigned char g_undo(void)
-{
-    return send_move("UND", 0);
-}
-
-unsigned char __fastcall__ g_chk(const char *tokens)
-{
-    q_set("CHK");
-    q_num(g_table);
-    q_add(tokens);
-    g_chkinfo[0] = 0;
-    if (net_req() == R_OK) {
-        strncpy(g_chkinfo, r_final[2] ? r_final + 3 : "", 40);
-        return 1;
-    }
-    if (r_final)
-        strncpy(g_chkinfo, err_text(r_final), 40);
-    g_chkinfo[40] = 0;
-    return 0;
-}
-
-/* SIN: keep chat, and fetch the view again if anything else happened since it. What a player plays with
-   (CLIENT seat text, right after their JOIN or when it changes) goes into the chat too: "ann joined with
-   GameMaster 1.0.0 on a Macintosh Plus". */
+/* Events from EVENTS or from a move's reply (ev_line, below), and what they showed. */
 static unsigned char said, join, jseat, chat_was;
 static char jname[13];                  /* the name in the last JOIN, for the CLIENT and chat that follow it
                                            (the names are read after the events) */
+static unsigned int ev_next;            /* the number the next line has to start at */
+static unsigned char ev_gap;            /* the numbers broke, or a body was cut short */
+static unsigned char body_n;            /* the lines of an event's body still to come */
 
-/* An event from SIN. The first line starts afresh (a reply asked for again after a broken one). */
-static void event_line(void)
+/* The start of a reply: what an earlier try of it showed is forgotten. */
+static void ev_reset(void)
+{
+    said = join = board_in = ev_gap = body_n = 0;
+    jseat = 255;
+    chat_n = chat_was;
+    ev_next = ev_mode == 2 ? 1 : ev_n + 1;
+}
+
+/* A line of the reply to EVENTS, or to a move with a read word. The numbers of the lines follow one another,
+   a placeholder (a number or a range with "-") standing for the events that this player gets no line of, and
+   a body follows the event line that says how long it is. */
+static void ev_line(void)
 {
     static unsigned char j, n, s;
     static char *b;
     static const char *who, *tail;
-    if (!r_n) {
-        said = join = 0;
-        jseat = 255;
-        chat_n = chat_was;
+    static unsigned int last;
+    if (!r_n)
+        ev_reset();
+    if (body_n) {
+        --body_n;
+        body_line();
+        return;
     }
     words(r_text);
-    if (wn < 4 || !is(w[0], "EVT"))
+    if (wn < 4 || !is_rp(w[0], RP_EVENT))
         return;
+    last = num(w[2]);
+    if (last != ev_next)
+        ev_gap = 1;
+    b = strchr(w[2], '.');
+    if (b)
+        last = num(b + 2);
+    ev_next = last + 1;
+    if (w[3][0] == '-')
+        return;
+    ev_kind = rp_find(w[3]);
     s = num(w[4]);
     who = g_name(s);
     tail = ":";
-    if (is(w[3], "JOIN") && wn > 5) {
+    if (ev_kind == RP_BOARD || ev_kind == RP_RULES) {
+        if (wn > 4 && (body_n = num(w[4])) != 0 && ev_kind == RP_BOARD) {   /* (the newest board: the last one's lines go) */
+            board_in = 1;
+            m_n = 0;
+            mused = 0;
+            g_bot = 0;
+            have_clk = 0;
+            g_status[0] = 0;
+            g_started = 0;
+            if (G)
+                G->begin();
+        }
+        return;
+    }
+    if (ev_kind == RP_JOIN && wn > 5) {
         jseat = s;
         strncpy(jname, w[5], 12);
+        join = 1;
+        return;
     }
-    if (is(w[3], "CLIENT")) {
+    if (ev_kind == RP_CLIENT) {
         if (s == (unsigned char)g_seat)
             return;
         tail = " now plays";
@@ -650,21 +563,18 @@ static void event_line(void)
             who = jname;
             tail = " joined";
         }
-    } else if (is(w[3], "CHT")) {
+    } else if (ev_kind == RP_CHAT) {
         if (w[4][0] == 0x2D)
             who = "watcher";
         else if (s == jseat)
             who = jname;
     } else {
-        if (pass_watch && is(w[3], "PASS") && s == (unsigned char)g_seat)
+        if (pass_watch && ev_kind == RP_PASS && s == (unsigned char)g_seat)
             passed = 1;
-        if (!g_over && num(w[2]) > v_seq) {
-            stale = 1;
-            if (G && G->event)
-                G->event();
-            if (is(w[3], "JOIN") || is(w[3], "LEAVE") || is(w[3], "GONE"))
-                join = 1;
-        }
+        if (ev_kind == RP_LEAVE || ev_kind == RP_GONE)
+            join = 1;
+        else if (ev_n && !g_over && G && G->event)
+            G->event();
         return;
     }
     if (wn < 6)
@@ -680,28 +590,30 @@ static void event_line(void)
     b = chat_l[chat_n++];
     strcpy(b, who);
     strcat(b, tail);
-    for (j = 5; j < wn; ++j) {
-        n = strlen(b);
-        if (n >= CHAT_W - 2)
-            break;
-        b[n] = ' ';
-        b[++n] = 0;
-        strncat(b, w[j], CHAT_W - 1 - n);
-    }
+    strcat(b, " ");
+    strncat(b, w[5], CHAT_W - 2 - strlen(b));
     ++said;
 }
 
-static void poll_events(void)
+/* The final line, in words (OK, then more or done for a move, then the number of the newest event), says the
+   reply is whole when its lines run from the number after n to that one and no body is short. Then n moves
+   on. */
+static unsigned char ev_whole(void)
 {
-    q_set("SIN");
-    q_num(g_table);
-    q_num(ev_seq);
-    chat_was = chat_n;
-    r_each = event_line;
-    if (net_req() != R_OK)
-        return;
-    if (r_final[2])
-        ev_seq = num(r_final + 3);
+    static unsigned int seq;
+    seq = num(w[wn - 1]);
+    if (ev_gap || body_n || !seq || ev_next != seq + 1)
+        return 0;
+    if (ev_mode != 2)
+        ev_n = seq;
+    return 1;
+}
+
+/* What the events showed, once they are all in: chat, a seat that came or went, and the board with what the
+   table takes from it. */
+static void ev_shown(unsigned char was, unsigned char wasover)
+{
+    unsigned char n;
     if (said) {
         if (!chat_run || !chat_on) {
             chat_tk = said < chat_n ? chat_n - said : 0;
@@ -714,33 +626,183 @@ static void poll_events(void)
     if (join) {
         load_names();
         g_full = 1;
+        if (!board_in && !in_view)
+            draw_all();
     }
-    if (stale && !in_view)
-        refresh();
+    if (board_in) {
+        g_over = strncmp(g_status, "Game over", 9) == 0 || (g_started && g_turn < 0);
+        g_myturn = g_seat >= 0 && g_turn == g_seat && !g_over && g_started;
+        /* A seat filled since the names were read: read them again (the board has no names). */
+        if (g_started)
+            for (n = 0; n < g_seats; ++n)
+                if (!g_names[n][0] || g_names[n][0] == '-') {
+                    load_names();
+                    g_full = 1;
+                    break;
+                }
+        fresh = 1;
+        if (!in_view)
+            show_board(was, wasover);
+    }
     if (g_last[0] && !said && !in_view)     /* the other player's move, in a sentence (the game's event) */
         g_message(g_last);
     g_last[0] = 0;
 }
 
+/* Read the events after n (ev_n) from the table, and show them. The first read (ev_n 0) takes the static
+   data. A reply that breaks the numbers is asked for again, once. */
+static void poll_events(void)
+{
+    static unsigned char was, wasover, tries, k;
+    for (tries = 2; tries; --tries) {
+        was = g_started;
+        wasover = g_over;
+        q_req(RQ_EVENTS);
+        q_num(g_table);
+        q_num(ev_mode == 2 ? 0 : ev_n);
+        q_add("kinds=");
+        ev_kinds(10);
+        q_add("flags=");
+        if (!G || !G->no_m)
+            q_cat("M");
+        if (!ev_n && ev_mode != 2)
+            q_cat("L8");
+        chat_was = chat_n;
+        ev_reset();
+        r_each = ev_line;
+        k = net_req();
+        if (k == R_OK) {
+            words(r_final);
+            if (ev_whole()) {
+                ev_shown(was, wasover);
+                break;
+            }
+        }
+        chat_n = chat_was;              /* (what the broken reply said is read again) */
+        if (k == R_ERR) {
+            if (err_is(r_final, "RANGE"))
+                ev_n = 0;
+            else if (!ev_n)
+                g_message(err_text(r_final));
+            break;
+        }
+        if (net_lost)
+            break;
+    }
+    ev_mode = 0;
+}
+
+/* The board again, from the server. */
+static void refresh(void)
+{
+    ev_mode = 2;
+    poll_events();
+}
+
+static unsigned char send_move(unsigned char rq, const char *tokens)
+{
+    static unsigned char k, was, wasover;
+    q_req(rq);
+    q_num(g_table);
+    /* the read word: the events after n come with the reply, as EVENTS gives them */
+    ev_mode = 0;
+    q_add("@");
+    q_cat(utoa10(ev_n));
+    q_cat("/");
+    ev_kinds(2 + (tokens ? strlen(tokens) + 1 : 0));
+    if (!G || !G->no_m)
+        q_cat("/M");
+    if (tokens)
+        q_words(tokens);
+    was = g_started;
+    wasover = g_over;
+    chat_was = chat_n;
+    ev_reset();
+    r_each = ev_line;
+    k = net_req();
+    g_reply_more = g_reply_done = 0;
+    if (k == R_OK) {
+        words(r_final);
+        if (wn > 2) {
+            g_reply_more = w[1][0] == 'm';
+            g_reply_done = w[1][0] == 'd';
+        }
+        g_message("");
+        passed = 0;
+        pass_watch = !tokens || !is(tokens, "PASS");    /* (but not after a pass of our own) */
+        if (ev_whole())
+            ev_shown(was, wasover);
+        else {
+            chat_n = chat_was;
+            poll_events();
+        }
+        pass_watch = 0;
+        if (passed)
+            g_message("No legal move, so the turn passed.");
+        return 1;
+    }
+    if (net_unsure) {
+        /* the reply came broken: the events say whether the move took */
+        chat_n = chat_was;
+        poll_events();
+    } else if (r_final)
+        g_message(err_text(r_final));
+    return 0;
+}
+
+unsigned char __fastcall__ g_move(const char *tokens)
+{
+    return send_move(RQ_MOVE, tokens);
+}
+
+unsigned char g_end(void)
+{
+    return send_move(RQ_END, 0);
+}
+
+unsigned char g_undo(void)
+{
+    return send_move(RQ_UNDO, 0);
+}
+
+unsigned char __fastcall__ g_chk(const char *tokens)
+{
+    q_req(RQ_CHECK);
+    q_num(g_table);
+    q_words(tokens);
+    g_chkinfo[0] = 0;
+    if (net_req() == R_OK) {
+        strncpy(g_chkinfo, r_final[2] ? r_final + 3 : "", 40);
+        return 1;
+    }
+    if (r_final)
+        strncpy(g_chkinfo, err_text(r_final), 40);
+    g_chkinfo[40] = 0;
+    return 0;
+}
 
 #ifdef MACHINE_PHRASES
-/* With set phrases (CHL): each phrase as "n text", one after another along the rows from GAME_TOP, a row's
+/* With set phrases (CHATMODE): each phrase as "n text", one after another along the rows from GAME_TOP, a row's
    end starting the next. At most PHRASE_ROWS rows, and /phrases lists them all. */
 #define PHRASE_ROWS 9
 #define PHRASE_END (GAME_TOP + PHRASE_ROWS * 8)
 static unsigned char phrase_x, phrase_y;
 static void phrase_line(void)
 {
-    unsigned char n = strlen(r_text + 4) + 2;
-    if (r_text[4] == 'M' || phrase_y >= PHRASE_END)     /* (CHL MODE) */
+    static char *p;
+    unsigned char n;
+    p = strchr(r_text, 9) + 1;          /* after CHATMODE: the number, a TAB and the phrase */
+    if (p[0] == 'M' || phrase_y >= PHRASE_END)     /* (CHATMODE MODE) */
         return;
+    *strchr(p, 9) = ' ';
+    n = strlen(p) + 2;
     if (phrase_x + n > 42) {
         phrase_x = 0;
         phrase_y += 8;
         if (phrase_y >= PHRASE_END)
             return;
     }
-    ui_textn(phrase_x, phrase_y, r_text + 4, 40 - phrase_x);
+    ui_textn(phrase_x, phrase_y, p, 40 - phrase_x);
     phrase_x += n;
 }
 #endif
@@ -769,7 +831,7 @@ static unsigned char chat(void)
         if (chat_mode == CHAT_PRESET) {
             phrase_x = 0;
             phrase_y = GAME_TOP;
-            q_set("CHL");
+            q_req(RQ_CHATMODE);
             r_each = phrase_line;
             net_req();
             top = phrase_y + 16;
@@ -802,7 +864,7 @@ static unsigned char chat(void)
             tb[0] = 0;
         if (!tb[0] || tb[0] == '/')
             break;
-        q_set("CHT");
+        q_req(RQ_CHAT);
         q_num(g_table);
         q_add(tb);
         if (net_req() == R_OK)
@@ -816,8 +878,6 @@ static unsigned char chat(void)
     chat_run = 0;
     chat_on = chat_n;
     chat_tk = chat_n - 1;
-    if (stale)
-        fetch(0);
     draw_all();
     return tb[0];
 }
@@ -966,10 +1026,10 @@ unsigned char table_play(unsigned int id)
     g_turn = -1;
     g_over = 0;
     g_started = 0;
-    view_g = 0;
     ui_retkey = 0;
-    chat_n = chat_on = chat_run = in_view = 0;
-    ev_seq = v_seq = 0;
+    chat_n = chat_on = chat_run = in_view = board_in = 0;
+    ev_n = 0;
+    ev_mode = 0;
     gtype[0] = 0;
     G = 0;
     memset(g_names, 0, sizeof g_names);
@@ -990,11 +1050,16 @@ unsigned char table_play(unsigned int id)
         }
     }
     ui_status("Fetching the table...");
-    fetch(0);
-    draw_all();
-    /* what was said lately (the bot says hello as it sits down, before this) */
-    ev_seq = v_seq > 16 ? v_seq - 16 : 0;
+    /* the static data, the board and what was said lately (the bot says hello as it sits down, before this) */
+    in_view = 1;                        /* (the screen is drawn once, below) */
     poll_events();
+    in_view = 0;
+    if (!g_started && !board_in) {      /* no board came: the empty board of a table that waits */
+        g_turn = -1;
+        if (G && G->empty)
+            G->empty();
+    }
+    draw_all();
     last = ticks;
     for (;;) {
         if (net_lost)

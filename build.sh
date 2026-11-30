@@ -180,7 +180,7 @@ C64=src/c64
 COUT=$OUT/c64
 COBJ=$COUT/obj
 C64_MAIN=0D00                           # where the program starts, after the reply buffer and LOWBSS
-C64_OVL=9520
+C64_OVL=9620
 SMALLOVL="frame backgammon cannonfire gridwords"     # (for the room the C64's program needs below them)
 mkdir -p "$COBJ"
 python3 tools/c64_art.py "$COBJ"

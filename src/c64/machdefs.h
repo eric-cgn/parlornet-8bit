@@ -3,6 +3,7 @@
 #define MACHDEFS_H
 
 #define MACHINE_SERIAL 1                /* the user port or a SwiftLink: the console and the dialer */
+#define NET_ASM 1                       /* net.c's string work is in assembly (src/common/6502/lines.inc) */
 #define MACHINE_GRBSS                   /* frame.c's buffers in the text screen while the bitmap shows */
 #define RBUF 1024                       /* the reply buffer (net.h), from $0800 */
 
