@@ -1,7 +1,9 @@
 ; ParlorNet: the time signed in to the parlor (clk_*, machine.h); clk_tick is called for each tick.
 ; Machine-neutral 6502 code, .included by each machine's sys.s where it belongs among its own code and data.
 
-; The time signed in: the seconds the parlor last gave (TIM: clk_sync, clk_set), or 0 when sign-in
+        .include        "names.inc"             ; (RQ_TIME)
+
+; The time signed in: the seconds the parlor last gave (TIME: clk_sync, clk_set), or 0 when sign-in
 ; completes, and the seconds of 60 ticks since. clk_tick: one tick more. Keeps X and Y.
 clk_tick:
         dec     _clk_sub
@@ -132,11 +134,11 @@ div60:  lda     #0              ; w = w / 60, A = the remainder; keeps X
         bne     :--
 cy_ret: rts                     ; (clk_sync's, too: its own end is out of a branch's reach)
 
-; void clk_sync(void): the time signed in from the parlor, which counts it: TIM answers "TIM secs now".
+; void clk_sync(void): the time signed in from the parlor, which counts it: TIME answers "TIME", the seconds and now.
 ; Asked at the lobby's first poll (the sign-in sets clk_tim_at to $FF), then along with the lobby's and
 ; the table's polls once in each 32 seconds; the ticks count the seconds in between, and alone after an
-; ERR (from a parlor that does not know TIM: ERR UNKNOWN). The program's own count since sign-in comes
-; first: TIM's secs are taken when they are less, or at most 30 seconds over it.
+; ERROR (from a parlor that does not know TIME). The program's own count since sign-in comes
+; first: TIME's secs are taken when they are less, or at most 30 seconds over it.
 _clk_sync:
         lda     _clk_tim_off
         bne     cy_ret
@@ -144,11 +146,10 @@ _clk_sync:
         and     #$E0
         cmp     _clk_tim_at
         beq     cy_ret
-        lda     #<s_tim
-        ldx     #>s_tim
-        jsr     _q_set
+        lda     #RQ_TIME
+        jsr     _q_req
         jsr     _net_req
-        cmp     #1              ; R_OK, with "TIM secs now"
+        cmp     #1              ; R_OK, with "TIME", a TAB and the seconds
         bne     cy_err
         lda     _r_n            ; (its one line, in r_text)
         beq     cy_at
@@ -167,11 +168,11 @@ _clk_sync:
         bpl     :-
         lda     ptr1
         clc
-        adc     #4
+        adc     #5
         bcc     :+
         inx
 :       jsr     _clk_set
-        sec                     ; TIM's secs less o: TIM is taken when under o or at most 30 over
+        sec                     ; TIME's secs less o: TIME is taken when under o or at most 30 over
         lda     _clk_t
         sbc     ck_o
         tay
@@ -199,7 +200,6 @@ cy_at:  lda     _clk_t
         and     #$E0
         sta     _clk_tim_at
         rts
-s_tim:  .byte   "TIM", 0
 
 ; void clk_show(void): when signed in and the minute has changed (or clk_shown is 255, after ui_cls), the
 ; time signed in at the right end of the Hi-Res title row, columns 32 to 39, in inverse (the lobby and the

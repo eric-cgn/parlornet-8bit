@@ -1,14 +1,15 @@
 /* ParlorNet: PARLORNET/1 over the serial line (docs/protocol.md). */
 #ifndef NET_H
 #define NET_H
+#include "names.h"
 
 /* The reply to a request comes a line at a time. A page of it is read whole into the reply buffer, and then
    each data line in turn is copied to r_text (80 characters at most) and handed to r_each, when it is set;
    r_n counts the lines handed out so far, so a handler starts afresh when r_n is 0 (a reply asked for again
    after a broken one starts over). Whatever a handler keeps it copies into its own variables, since r_text
-   is the next line's soon after. A reply too long for the buffer comes in pages, each ended by CNT, and
-   the next page is asked for (CNT) once this one's lines are handed out. The final line (OK, ERR or ASK)
-   ends the reply. After it, r_text holds the last data line, which is enough for a reply of one line.
+   is the next line's soon after. A reply too long for the buffer comes in parts, each ended by MORE, and
+   the next part is asked for (MORE) once this one's lines are handed out. The final line (OK, ERROR or ASK)
+   ends the reply. A line is fields separated by TAB. After it, r_text holds the last data line, which is enough for a reply of one line.
    net_req sets r_each back to 0. */
 extern char r_text[81];
 extern unsigned char r_n;               /* data lines handed out */
@@ -30,7 +31,7 @@ unsigned char net_line(unsigned int ticks); /* one line, into r_text or r_final;
 char *__fastcall__ net_keep(const char *s);  /* keep s (r_text, or the end of it) in the reply buffer, which
                                            then takes no more of the reply (r_more says if more is left);
                                            it stays until the next request */
-void net_paged(void);                   /* PAG: the parlor sends what fits the reply buffer at a time */
+void net_paged(void);                   /* PAGE: the parlor sends what fits the reply buffer at a time */
 char *net_rbuf(void);                   /* the reply buffer, RBUF bytes from a page's start, which the help
                                            pages borrow */
 #ifndef RBUF
@@ -46,23 +47,27 @@ void net_text(void);                    /* an r_each that keeps the reply's line
                                            pg_n, an INF line's text without the INF, until the reply buffer
                                            holds no more (r_more); a page's worth with net_more */
 
-/* The request being built. */
+/* The request being built. The names of requests and of replies and event kinds are in two tables, and each
+   has a constant (names.h, made from names.txt): RQ_MOVE, RP_EVENT. A name is never written out in the code. */
 extern char q[84];
-void __fastcall__ q_set(const char *s);
-void __fastcall__ q_add(const char *s);      /* a space, then s */
-void __fastcall__ q_num(unsigned int n);     /* a space, then n */
-void __fastcall__ q_cat(const char *s);      /* s, no space */
+void __fastcall__ q_set(const char *s);      /* q is s: a text that is no request (the dialer's, a message) */
+void __fastcall__ q_req(unsigned char rq);   /* q is the request RQ_xxx */
+void __fastcall__ q_add(const char *s);      /* a TAB, then s (a TAB in s becomes four spaces) */
+void __fastcall__ q_num(unsigned int n);     /* a TAB, then n */
+void __fastcall__ q_cat(const char *s);      /* s, no TAB before it */
 
-/* Splitting a line into words (in place). */
+/* Splitting a line into fields (in place). */
 #define MAXW 40
 extern char *w[MAXW];
 extern unsigned char wn;
-unsigned char __fastcall__ words(char *line);
+unsigned char __fastcall__ words(char *line);    /* at each TAB; an empty field stays */
+unsigned char __fastcall__ line_is(const char *line, unsigned char rp);  /* line starts with it (then a TAB or ends) */
 unsigned char __fastcall__ is(const char *word, const char *s);   /* word equals s */
 unsigned int __fastcall__ num(const char *s);
 int __fastcall__ snum(const char *s);
 char *__fastcall__ utoa10(unsigned int n);    /* a static buffer */
-char *__fastcall__ err_text(char *final);     /* the text of an ERR line, after code and wait= */
+char *__fastcall__ err_text(char *final);     /* the text of an ERROR line, after code and wait= */
+unsigned char __fastcall__ err_is(const char *final, const char *code);  /* the ERROR line has this code */
 
 void net_send_line(const char *s);
 void net_opening(void);                       /* PARLORNET/1, the public port's first line */
