@@ -1,11 +1,12 @@
 """The other player of plans/join.txt: signs up bob on the lab parlor (localhost:16501), names
-GameMaster on a Macintosh Plus (CLI), waits for pat's open Reversi table and sits down; later a second
+GameMaster on a Macintosh Plus (IDENTIFY), waits for pat's open Reversi table and sits down; later a second
 connection of bob's names another program and chats, so the table hears that bob now plays with it."""
 import socket
 import sys
 import time
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 16501     # the lab parlor (parlor.sh)
+FINALS = ("OK", "ERROR", "ASK", "MORE")
 
 
 class Conn:
@@ -13,46 +14,54 @@ class Conn:
         self.s = socket.create_connection(("127.0.0.1", PORT))
         self.f = self.s.makefile("rb")
         self.s.sendall(b"PARLORNET/1\r\n")
-        print(self.line())
+        print(" ".join(self.line()))
 
     def line(self):
-        return self.f.readline().decode().rstrip("\r\n")
+        raw = self.f.readline()
+        if not raw:
+            raise ConnectionError("the parlor closed the connection")
+        return raw.decode().rstrip("\r\n").split("\t")
 
-    def req(self, text):
-        self.s.sendall(text.encode() + b"\r\n")
+    def req(self, *fields):
+        """Sends a request, its fields joined with TAB, and returns the reply as a list of lines, each a list
+        of fields, the final line last."""
+        self.s.sendall("\t".join(str(f) for f in fields).encode() + b"\r\n")
         out = []
         while True:
             l = self.line()
             out.append(l)
-            if l.startswith(("OK", "ERR", "ASK")):
+            if l[0] in FINALS:
                 return out
 
     def sign(self, name):
-        r = self.req("HELO " + name)
-        while r[-1].startswith("ASK"):
-            f = r[-1].split()
-            r = self.req("AUT %s %s" % (f[1], "y" if "yn" in f else "Swordfish 1997"))
-        print(name, r[-1])
+        """Signs in as name, or signs up when the parlor has no such player."""
+        pw = "Swordfish 1997"
+        r = self.req("SIGNIN", name, "password=" + pw)
+        if r[-1][:2] == ["ERROR", "NOPLAYER"]:
+            r = self.req("REGISTER", name)
+        while r[-1][0] == "ASK":
+            f = r[-1]
+            r = self.req("ANSWER", f[1], "y" if "yn" in f[3:] else pw)
+        print(name, " ".join(r[-1]))
 
 
 a = Conn()
-a.req("CLI PROG GameMaster 1.0.0 + ParlorNet 0.5")
-a.req("CLI MACH Macintosh Plus")
+a.req("IDENTIFY", "PROGRAM", "GameMaster 1.0.0 + ParlorNet 0.5")
+a.req("IDENTIFY", "MACHINE", "Macintosh Plus")
 a.sign("bob")
 tid = None
 for _ in range(600):
-    for l in a.req("LST open"):
-        p = l.split()
-        if p[:1] == ["TAB"] and p[6].startswith("pat,"):
-            tid = p[1]
+    for l in a.req("LIST", "open"):
+        if l[0] == "TABLE" and l[6].startswith("pat,"):
+            tid = l[1]
     if tid:
         break
     time.sleep(0.5)
-print("table", tid, a.req("JON %s" % tid))
+print("table", tid, [" ".join(l) for l in a.req("JOIN", tid)])
 time.sleep(float(sys.argv[2]) if len(sys.argv) > 2 else 25)
 b = Conn()
-b.req("CLI PROG RSCARDS 5.02")
-b.req("CLI MACH IBM PC")
+b.req("IDENTIFY", "PROGRAM", "RSCARDS 5.02")
+b.req("IDENTIFY", "MACHINE", "IBM PC")
 b.sign("bob")
-print(b.req("CHT %s Hello from the PC." % tid))
+print([" ".join(l) for l in b.req("CHAT", tid, "Hello from the PC.")])
 time.sleep(60)

@@ -1,9 +1,9 @@
-# As table_entry.txt, for a player whose table list (LST: their own tables and invitations, all of them, and
-# twenty others) is longer than the program's reply buffer (1024 bytes), as on a busy parlor. With the
-# lab parlor running, make the player first with lab/longlist.py:
+# As table_entry.txt, for a player whose table list (LIST: all of their own tables, which include the ones
+# they are invited to, and twenty others) is longer than the program's reply buffer (1024 bytes), as on a
+# busy parlor. With the lab parlor running, make the player first with lab/longlist.py:
 #   python3 test/lab/longlist.py olga 16501
-# The parlor sends the list in pages that fit the buffer, and the program asks for the next page (CNT)
-# until the lobby's list is full. The lobby shows the start of the list and every table opens.
+# The program asks for the list in pages that fit the buffer (PAGE), and for the next page (MORE) until the
+# lobby's list is full. The lobby shows the start of the list and every table opens.
 wait 120
 caps
 title 1800

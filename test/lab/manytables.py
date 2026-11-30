@@ -17,6 +17,9 @@ GAMES = ["backgammon standard", "cannonfire classic", "checkers american", "dots
          "gridwords standard", "mancala oware"]
 
 
+FINALS = ("OK", "ERROR", "ASK", "MORE")
+
+
 class Conn:
     def __init__(self):
         self.s = socket.create_connection(("127.0.0.1", PORT))
@@ -24,32 +27,36 @@ class Conn:
         self.s.sendall(b"PARLORNET/1\r\n")
         self.f.readline()
 
-    def req(self, line):
-        self.s.sendall(line.encode() + b"\r\n")
+    def req(self, *fields):
+        """Sends a request, its fields joined with TAB, and returns the reply as a list of lines, each a list
+        of fields, the final line last."""
+        self.s.sendall("\t".join(str(f) for f in fields).encode() + b"\r\n")
         out = []
         while True:
-            ln = self.f.readline().decode().rstrip("\r\n")
-            out.append(ln)
-            if ln.startswith(("OK", "ERR", "ASK")):
+            raw = self.f.readline()
+            if not raw:
+                raise ConnectionError("the parlor closed the connection")
+            out.append(raw.decode().rstrip("\r\n").split("\t"))
+            if out[-1][0] in FINALS:
                 return out
 
 
 def signup(name):
     c = Conn()
-    r = c.req("REG " + name)
-    while r[-1].startswith("ASK"):
-        r = c.req("AUT %s %s" % (r[-1].split()[1], PW))
-    if not r[-1].startswith("OK"):
-        sys.exit("%s: %s" % (name, r[-1]))
+    r = c.req("REGISTER", name)
+    while r[-1][0] == "ASK":
+        r = c.req("ANSWER", r[-1][1], PW)
+    if r[-1][0] != "OK":
+        sys.exit("%s: %s" % (name, " ".join(r[-1])))
     return c
 
 
 def new(c, game):
-    r = c.req("NEW " + game)
-    if not r[-1].startswith("OK"):
-        sys.exit("NEW %s: %s" % (game, r[-1]))
-    t = r[-1].split()[1]
-    c.req("JON " + t)
+    r = c.req("NEW", *game.split())
+    if r[-1][0] != "OK":
+        sys.exit("NEW %s: %s" % (game, " ".join(r[-1])))
+    t = r[-1][1]
+    c.req("JOIN", t)
     return t
 
 
@@ -63,7 +70,7 @@ for h in range(4):
         new(c, GAMES[k % len(GAMES)])
         k += 1
     if h < 2:
-        c.req("INV %s %s" % (new(c, GAMES[k % len(GAMES)]), NAME))
+        c.req("INVITE", new(c, GAMES[k % len(GAMES)]), NAME)
         k += 1
-r = me.req("LST")
-print("%s: LST of %d lines" % (NAME, len(r)))
+r = me.req("LIST")
+print("%s: LIST of %d lines" % (NAME, len(r)))

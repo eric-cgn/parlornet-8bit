@@ -72,7 +72,7 @@ type stty sane
 wait 40
 wait 300
 oa P
-# no parlor: no greeting (the shell's echo of the opening is not one), and PRL finds none either
+# no parlor: no greeting (the shell's echo of the opening is not one), and SERVICES finds none either
 waittext No answer 1800
 snap rc_noanswer
 dumptext rc_noanswer

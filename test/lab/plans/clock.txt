@@ -1,7 +1,7 @@
 # The time signed in, in whole minutes: no clock on the sign-in screen ("ck_name"), "0m" at the right end of
 # the lobby's title row right after sign-in, "1m" by the table's snapshots, and no clock after signing out
 # ("ck_out"). The next sign-in starts again from 0m, and so does one on a new connection. The parlor gives
-# the time signed in (TIM) every 30 seconds or so; a parlor without TIM leaves the count to the program's ticks.
+# the time signed in (TIME) every 30 seconds or so; a parlor without TIME leaves the count to the program's ticks.
 wait 120
 caps
 title 1800

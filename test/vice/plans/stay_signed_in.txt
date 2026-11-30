@@ -2,7 +2,7 @@
 # 1997"). The setting is turned on (ks_setting) and kept in PARLOR.CFG. kim signs up with a password, which
 # gets this computer's key, and the tutorial's dialog is answered No (ks_lobby). The connection is closed from
 # the console, and P signs in again with the key, asking nothing (ks_keyed). keys.py then forgets kim's keys,
-# which ends the session: the next sign-in tries the key, the parlor refuses it (ERR NOKEY), and the
+# which ends the session: the next sign-in tries the key, the parlor refuses it (ERROR NOKEY), and the
 # password is asked for as usual (ks_nokey); signing in with it gets a new key (ks_password). Signing out
 # forgets the key, so the name is asked for again (ks_signed_out). A session ended by keys.py reads to the
 # program as a lost connection (ks_ended), and Return dials again.
