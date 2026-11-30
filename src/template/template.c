@@ -99,7 +99,7 @@ unsigned int ser_reply(void)
             continue;
         }
         c &= 0x7F;
-        if ((c < 32 && c != 9) || len >= 80)
+        if ((c < 32 && c != 9) || len >= 127)
             continue;
         if (len < 4)
             kw[len] = c;
@@ -341,7 +341,7 @@ unsigned char __fastcall__ ovl_help(unsigned char k, unsigned char page)
 
 /* ---------------------------------------------------------------------------------------------------
    The clock: ticks from the machine's 60 Hz interrupt, and the time signed in. src/common/6502/clock.inc
-   does the time signed in in assembly on the 6502 machines; this is the same in C, with TIM left out. */
+   does the time signed in in assembly on the 6502 machines; this is the same in C, with TIME left out. */
 
 unsigned int ticks;
 unsigned char clk_t[3];

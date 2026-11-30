@@ -29,16 +29,18 @@ char *pg_line[PG_LINES];
 #pragma bss-name (pop)
 unsigned char pg_n;
 
-char r_text[81];
+char r_text[128];
 unsigned char r_n, r_stop, r_more;
 void (*r_each)(void);
 char *r_final;
 unsigned char net_lost;
 unsigned char net_unsure;
 unsigned char net_again;                /* requests sent again after a broken reply (the labs read it) */
-char q[84];
+char q[128];
 char *w[MAXW];
 unsigned char wn;
+unsigned char w_sep = 9;                /* what words() cuts at (a TAB; a space for a text of words) */
+unsigned char q_room;                   /* the characters of the line that q_kinds leaves free */
 
 static char *kept;                      /* where net_keep puts the next line it keeps */
 static unsigned char keeping;           /* net_keep kept a line: no more pages into rbuf */
@@ -174,7 +176,7 @@ void net_text(void)
     const char *s = r_text;
     if (!r_n)
         pg_n = 0;
-    if (line_is(s, RP_INFO))
+    if (strncmp(s, rp_names + RP_INFO, 4) == 0 && (!s[4] || s[4] == 9))
         s += s[4] ? 5 : 4;              /* "INFO text" -> "text"; "INFO" alone, an empty line */
     if (pg_n < PG_LINES)
         pg_line[pg_n++] = net_keep(s);
@@ -259,16 +261,22 @@ void __fastcall__ q_req(unsigned char rq)
     q_kind = rq;
 }
 
+#ifndef NET_ASM
 /* Adds s to q as it is typed: a TAB in it becomes four spaces, so that it cannot cut the field. */
 void __fastcall__ q_cat(const char *s)
 {
-    unsigned char n = strlen(q);
-    for (; *s && n < 78; ++s) {
-        if (*s == 9 && n < 75) {
-            memcpy(q + n, "    ", 4);
-            n += 4;
-        } else if (*s != 9)
-            q[n++] = *s;
+    static unsigned char n;
+    static char c;
+    n = strlen(q);
+    while ((c = *s++) != 0 && n < LINE_MAX) {
+        if (c == 9) {
+            if (n > LINE_MAX - 4)
+                break;
+            memset(q + n, ' ', 3);
+            n += 3;
+            c = ' ';
+        }
+        q[n++] = c;
     }
     q[n] = 0;
 }
@@ -276,26 +284,68 @@ void __fastcall__ q_cat(const char *s)
 /* A field: a TAB, then s. */
 void __fastcall__ q_add(const char *s)
 {
-    unsigned char n = strlen(q);
-    if (n < 78) {
+    static unsigned char n;
+    n = strlen(q);
+    if (n < LINE_MAX) {
         q[n] = 9;
         q[n + 1] = 0;
     }
     q_cat(s);
 }
 
+#endif
+
 void __fastcall__ q_num(unsigned int n)
 {
     q_add(utoa10(n));
 }
 
-/* s starts with the reply name and then ends or has a TAB. */
-unsigned char __fastcall__ line_is(const char *s, unsigned char rp)
+#ifndef NET_ASM
+/* The words of a move, each a field of its own: a TAB, then s with each space made a TAB. */
+void __fastcall__ q_words(const char *s)
 {
     static unsigned char n;
-    const char *p = rp_names + rp;
-    n = strlen(p);
-    return strncmp(s, p, n) == 0 && (!s[n] || s[n] == 9);
+    static char c;
+    n = strlen(q);
+    if (n < LINE_MAX)
+        q[n++] = 9;
+    while ((c = *s++) != 0 && n < LINE_MAX)
+        q[n++] = c == ' ' ? 9 : c;
+    q[n] = 0;
+}
+
+/* The event kinds RP_xxx ended by 0, written with commas after what q holds: as many whole names as leave
+   room more characters on the line. */
+void __fastcall__ q_kinds(const unsigned char *k)
+{
+    static unsigned char n;
+    static const char *p;
+    for (; *k; ++k) {
+        p = rp_names + *k;
+        n = strlen(q);
+        if (n + strlen(p) + 1 + q_room > LINE_MAX)
+            break;
+        if (q[n - 1] != '=' && q[n - 1] != '/')
+            q[n++] = ',';
+        strcpy(q + n, p);
+    }
+}
+
+/* The constant of the reply name or event kind that s is, or 255. */
+unsigned char __fastcall__ rp_find(const char *s)
+{
+    static unsigned char i;
+    for (i = 0; i < sizeof rp_names - 1; i += strlen(rp_names + i) + 1)
+        if (strcmp(rp_names + i, s) == 0)
+            return i;
+    return 255;
+}
+
+#endif
+
+unsigned char __fastcall__ is_rp(const char *s, unsigned char rp)
+{
+    return rp_find(s) == rp;
 }
 
 char *__fastcall__ utoa10(unsigned int n)
@@ -310,22 +360,23 @@ char *__fastcall__ utoa10(unsigned int n)
     return b + i;
 }
 
+#ifndef NET_ASM
 /* The fields of a line, cut at each TAB in place: an empty one stays, as the empty field it is. */
 unsigned char __fastcall__ words(char *s)
 {
     wn = 0;
     if (!*s)
         return 0;
-    while (wn < MAXW) {
+    for (;;) {
         w[wn++] = s;
-        while (*s && *s != 9)
-            ++s;
-        if (!*s)
-            break;
+        s = strchr(s, w_sep);
+        if (!s || wn == MAXW)
+            return wn;
         *s++ = 0;
     }
-    return wn;
 }
+
+#endif
 
 unsigned char __fastcall__ is(const char *word, const char *s)
 {
@@ -353,27 +404,24 @@ int __fastcall__ snum(const char *s)
    modem's own ERROR has no TAB. */
 unsigned char __fastcall__ err_is(const char *f, const char *code)
 {
-    static unsigned char n;
-    n = strlen(code);
-    return f[5] == 9 && strncmp(f + 6, code, n) == 0 && (!f[6 + n] || f[6 + n] == 9);
+    return f[5] == 9 && strncmp(f + 6, code, strlen(code)) == 0;
 }
 
+#ifndef NET_ASM
 /* "ERROR code [text]" -> the text, after the "wait=N " it may start with, or the code when there is no text. */
 char *__fastcall__ err_text(char *f)
 {
-    char *s = f + 6, *code = s;
-    if (f[5] != 9)
+    static char *code, *t;
+    code = strchr(f, 9);
+    if (!code)
         return f;
-    while (*s && *s != 9)
-        ++s;
-    if (!*s)
+    t = strchr(++code, 9);
+    if (!t)
         return code;
-    ++s;
-    if (strncmp(s, "wait=", 5) == 0) {
-        while (*s && *s != ' ')
-            ++s;
-        if (*s)
-            ++s;
+    if (strncmp(++t, "wait=", 5) == 0) {
+        t = strchr(t, ' ');
+        t = t ? t + 1 : "";
     }
-    return *s ? s : code;
+    return *t ? t : code;
 }
+#endif

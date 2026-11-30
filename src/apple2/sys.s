@@ -307,6 +307,7 @@ _ser_used:
 .endif
 
         .include "reply.inc"
+        .include "lines.inc"
 
 .ifndef IIGS
 ; void __fastcall__ ser_put(unsigned char c). Waits for the transmitter, up to about a second.

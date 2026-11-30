@@ -844,4 +844,5 @@ tp:     lda     $FFFF
 ; Reading a reply (net.c) and the time signed in: the same code as every machine's.
 
         .include "reply.inc"
+        .include "lines.inc"
         .include "clock.inc"

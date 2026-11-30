@@ -155,7 +155,8 @@ static unsigned char greet(void)
 static unsigned char pro;
 static void pro_line(void)
 {
-    if (line_is(r_text, RP_SERVICE))
+    words(r_text);
+    if (is_rp(w[0], RP_SERVICE))
         pro = 1;
 }
 
@@ -396,9 +397,10 @@ static void text_line(const char *p)
 
 static void motd_line(void)
 {
-    if (!line_is(r_text, RP_TEXT))
+    words(r_text);
+    if (!is_rp(w[0], RP_TEXT))
         return;
-    text_line(r_text[4] ? r_text + 5 : "");
+    text_line(wn > 1 ? w[1] : "");
     r_stop = skip;                      /* (nothing else follows it, so the parlor's rest is dropped) */
 }
 
@@ -406,12 +408,15 @@ static void motd_line(void)
    of its own. The question follows the text, so the rest of a skipped text is read and dropped. */
 static void inf_line(void)
 {
-    if (line_is(r_text, RP_INFO))
-        show_wrapped(r_text[4] ? r_text + 5 : " ");
-    else if (line_is(r_text, RP_TEXT)) {
+    static unsigned char k;
+    words(r_text);
+    k = rp_find(w[0]);
+    if (k == RP_INFO)
+        show_wrapped(wn > 1 ? w[1] : " ");
+    else if (k == RP_TEXT) {
         if (!r_n)
             screen();
-        text_line(r_text[4] ? r_text + 5 : "");
+        text_line(wn > 1 ? w[1] : "");
     }
 }
 
@@ -468,7 +473,7 @@ static unsigned char dialogue(void)
             ans[1] = 0;
         } else {
             say(": ");
-            k = txt_input(ans, 64, secret);
+            k = txt_input(ans, secret ? 28 : 64, secret);   /* (a password has 28 at most, and the parlor uses 64 of an answer) */
             if (k >= 2)
                 return k;
             if (!k)                     /* Escape: an answer that is refused, ending the dialog (no, to the agreement) */
@@ -705,7 +710,7 @@ user:
         }
         strcpy(me, name);
         prefs_load();
-        /* The time signed in starts from 0m; the lobby's first poll asks the parlor for it (TIM). */
+        /* The time signed in starts from 0m; the lobby's first poll asks the parlor for it (TIME). */
         memset(clk_t, 0, 3);
         clk_tim_off = 0;
         clk_tim_at = 0xFF;
