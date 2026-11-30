@@ -2,12 +2,13 @@
 ; machine's sys.s where it belongs among its own code and data.
 
 ; unsigned int ser_reply(void): read a page of a reply into sr_buf (at most sr_max bytes), as lines ended by
-; a 0, until a line that starts with OK, ERR, ASK or NO C (a modem's NO CARRIER), or the line CNT that ends
-; a page with more to come, has ended, or, with sr_any set, any line; or until sr_ticks pass without a
-; byte. Empty lines are skipped, a line is kept to 80 characters, and what does not fit is dropped. Once
+; a 0, until a line that starts with OK, ERROR, ASK, NO C (a modem's NO CARRIER) or MORE (which ends a
+; part with more to come) has ended, or, with sr_any set, any line; or until sr_ticks pass without a
+; byte. Empty lines are skipped, a line is kept to 80 characters, and what does not fit is dropped. A TAB is
+; kept, and every other byte below a space is dropped. Once
 ; part of the page has come, sr_gap ticks without a byte end it too (a page comes in one piece, so a pause
-; in it means a byte was lost on the line). sr_final is the last line's first character (O, E, A, N, or C
-; for CNT) when one came, 0 when none did, so the kind is known even if the line did not fit. Returns the
+; in it means a byte was lost on the line). sr_final is the last line's first character (O, E, A, N, or M
+; for MORE) when one came, 0 when none did, so the kind is known even if the line did not fit. Returns the
 ; bytes stored. A tight loop, so that a card without its interrupt switch keeps up.
         .export         _ser_reply, _sr_buf, _sr_max, _sr_ticks, _sr_gap, _sr_any, _sr_final
 
@@ -73,9 +74,11 @@ sr_byte:
         cmp     #10
         beq     sr_eol
         and     #$7F
+        cmp     #9              ; (a TAB separates the fields)
+        beq     :+
         cmp     #32
         bcc     sr_new
-        ldx     sr_len
+:       ldx     sr_len
         cpx     #80
         bcs     sr_new
         cpx     #4
@@ -137,7 +140,7 @@ ss_full:
         pla
         rts
 
-; C set when sr_kw starts a final line ("OK" alone or "OK ", "ERR", "ASK ", "NO C") or is "CNT" alone.
+; C set when sr_kw starts a final line ("OK" alone or "OK" and a TAB, "ERR", "ASK", "NO C") or is MORE.
 sr_isfinal:
         lda     sr_kw
         cmp     #'O'
@@ -147,7 +150,7 @@ sr_isfinal:
         bne     sr_no
         lda     sr_kw+2
         beq     sr_yes
-        cmp     #' '
+        cmp     #9
         beq     sr_yes
         bne     sr_no
 :       cmp     #'E'
@@ -168,15 +171,16 @@ sr_isfinal:
         cmp     #'K'
         beq     sr_yes
         bne     sr_no
-:       cmp     #'C'
+:       cmp     #'M'
         bne     :+
         lda     sr_kw+1
-        cmp     #'N'
+        cmp     #'O'
         bne     sr_no
         lda     sr_kw+2
-        cmp     #'T'
+        cmp     #'R'
         bne     sr_no
-        lda     sr_kw+3         ; (CNT alone)
+        lda     sr_kw+3
+        cmp     #'E'
         beq     sr_yes
         bne     sr_no
 :       cmp     #'N'

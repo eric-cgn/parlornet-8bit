@@ -35,6 +35,8 @@ mkdir -p "$OBJ" "$GOBJ"
 printf '#define PN_VERSION "%s"\n' "$(cat VERSION)" > "$OBJ/version.h"
 
 python3 tools/apple2_art.py "$OBJ"
+# the message type names the programs send and read: the two tables and their constants (src/core/names.txt)
+python3 tools/names.py $CORE/names.txt "$OBJ"
 
 # An overlay's sources: the sign-in is the core's parlor.c and the machine's signin_net.c (its network), a
 # game is the core's or (not yet split into its rules and the machine's drawing) the machine's games/NAME.c,
@@ -79,7 +81,7 @@ program() {
 		objs="$objs $pobj/$b.o"
 	done
 	for s in $pasm; do
-		ca65 $pdef -I "$pm" -I "$COMMON6502" -o "$pobj/$s.o" "$pm/$s.s"
+		ca65 $pdef -I "$pm" -I "$COMMON6502" -I "$OBJ" -o "$pobj/$s.o" "$pm/$s.s"
 		objs="$objs $pobj/$s.o"
 	done
 	if [ -n "$PFONT" ]; then
@@ -178,7 +180,7 @@ C64=src/c64
 COUT=$OUT/c64
 COBJ=$COUT/obj
 C64_MAIN=0D00                           # where the program starts, after the reply buffer and LOWBSS
-C64_OVL=9420
+C64_OVL=9520
 SMALLOVL="frame backgammon cannonfire gridwords"     # (for the room the C64's program needs below them)
 mkdir -p "$COBJ"
 python3 tools/c64_art.py "$COBJ"
