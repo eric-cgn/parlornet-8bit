@@ -1,5 +1,5 @@
 /* ParlorNet: what the lobby (lobby.c) shares with its New game overlay (newgame.c): the parlor's games, as
-   GAM lists them, one entry for each game and rules. */
+   GAMES lists them, one entry for each game and rules. */
 #ifndef LOBBY_H
 #define LOBBY_H
 

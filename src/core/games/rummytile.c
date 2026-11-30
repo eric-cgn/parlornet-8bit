@@ -285,13 +285,13 @@ static void rt_event(void)
 {
     if (num(w[4]) == (unsigned char)g_seat)
         return;
-    if (is(w[3], "DONE") && wn > 5) {
+    if (ev_kind == RP_DONE && wn > 5) {
         strcat(g_who(num(w[4])), " played ");
         strcat(g_last, w[5]);
         strcat(g_last, w[5][0] == '1' && !w[5][1] ? " tile." : " tiles.");
-    } else if (is(w[3], "DRAW"))
+    } else if (ev_kind == RP_DRAW)
         strcat(g_who(num(w[4])), " ended the turn and took a tile.");
-    else if (is(w[3], "PASS"))
+    else if (ev_kind == RP_PASS)
         strcat(g_who(num(w[4])), " passed.");
 }
 
@@ -332,7 +332,10 @@ static unsigned char rt_key(unsigned char k)
     return 1;
 }
 
+/* The kinds of event the game shows (table.c asks for them while the game runs). */
+static const unsigned char kinds[] = {RP_DONE, RP_DRAW, RP_PASS, 0};
+
 #pragma rodata-name (push, "OVHDR")
 const struct game g_rummytile = {"rummytile", "Rummy Tile", rt_begin, rt_line, rt_draw, rt_click, rt_key,
-                                 1, rt_event, rt_hover};
+                                 1, rt_event, rt_hover, 0, 0, 0, kinds};
 #pragma rodata-name (pop)

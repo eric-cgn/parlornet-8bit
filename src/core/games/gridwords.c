@@ -6,7 +6,7 @@
    tiles already there, which join the word, as do the tiles just before and after. A letter you do not
    hold uses a blank, if you have one. Delete takes the last tile back, Cancel (or Esc) all of them; Return or
    Play sends the word (PLAY x y H|V word, the whole word from its first square). As the tiles are laid, the
-   parlor's CHK says what the play would score. Exchange (or OA-X) marks tiles to put back and sends them with
+   parlor's CHECK says what the play would score. Exchange (or OA-X) marks tiles to put back and sends them with
    a second Exchange; Pass (or OA-P) passes, after its dialog. The points of the tile under the pointer, on the board or the rack, are on the message
    line, and OA-V shows every letter's points, as the table's TIL lines give them.
 
@@ -281,7 +281,7 @@ static void play(void)
     }
 }
 
-/* As the tiles are laid, the parlor's CHK says what the play would score, or why it would be refused. */
+/* As the tiles are laid, the parlor's CHECK says what the play would score, or why it would be refused. */
 static char pv[64];                     /* what the play laid out would score (preview), for gw_hover */
 
 static void preview(void)
@@ -492,22 +492,25 @@ static void gw_event(void)
 {
     if (num(w[4]) == (unsigned char)g_seat)
         return;
-    if (is(w[3], "PLAY") && wn > 9) {
+    if (ev_kind == RP_PLAY && wn > 9) {
         strcat(g_who(num(w[4])), " played ");
         strcat(g_last, w[8]);
         strcat(g_last, " for ");
         strcat(g_last, w[9]);
         strcat(g_last, " points.");
-    } else if (is(w[3], "PASS"))
+    } else if (ev_kind == RP_PASS)
         strcat(g_who(num(w[4])), " passed.");
-    else if (is(w[3], "EXCH") && wn > 5) {
+    else if (ev_kind == RP_EXCH && wn > 5) {
         strcat(g_who(num(w[4])), " exchanged ");
         strcat(g_last, w[5]);
         strcat(g_last, " tiles.");
     }
 }
 
+/* The kinds of event the game shows (table.c asks for them while the game runs). */
+static const unsigned char kinds[] = {RP_PLAY, RP_PASS, RP_EXCH, 0};
+
 #pragma rodata-name (push, "OVHDR")
 const struct game g_gridwords = {"gridwords", "Grid Words", gw_begin, gw_line, gw_draw, gw_click, gw_key, 0,
-                                 gw_event, gw_hover, 0, 0, new_geometry};
+                                 gw_event, gw_hover, 0, 0, new_geometry, kinds};
 #pragma rodata-name (pop)

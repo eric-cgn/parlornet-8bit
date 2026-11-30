@@ -193,11 +193,11 @@ static void ck_event(void)
 {
     if (num(w[4]) == (unsigned char)g_seat || wn < 7)
         return;
-    if (is(w[3], "STEP")) {
+    if (ev_kind == RP_STEP) {
         strcat(g_who(num(w[4])), " moved ");
         strcat(g_last, w[5]);
         strcat(g_last, "-");
-    } else if (is(w[3], "JUMP")) {
+    } else if (ev_kind == RP_JUMP) {
         if (!g_last[0]) {
             strcat(g_who(num(w[4])), " jumped ");
             strcat(g_last, w[5]);
@@ -262,7 +262,10 @@ static void ck_empty(void)
     memset(cnt, 0, 4);
 }
 
+/* The kinds of event the game shows (table.c asks for them while the game runs). */
+static const unsigned char kinds[] = {RP_STEP, RP_JUMP, 0};
+
 #pragma rodata-name (push, "OVHDR")
 const struct game g_checkers = {"checkers", "Checkers", ck_begin, ck_line, ck_draw, ck_click, ck_key, 0, ck_event,
-                                ck_hover, ck_offer, ck_say, ck_empty};
+                                ck_hover, ck_offer, ck_say, ck_empty, kinds};
 #pragma rodata-name (pop)

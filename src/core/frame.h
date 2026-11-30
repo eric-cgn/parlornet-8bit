@@ -35,9 +35,9 @@ void __fastcall__ pages(const char *title, char **lines, unsigned char n);
 /* The command line: "/" typed on the message line, where every key types until Return sends the line or Esc
    clears it. lit draws what shows keys (the buttons and the status line), unlit while the line is open
    (ui_unlit). table is where it was typed, or 0 in the lobby. cmd_send runs a line as if it had been typed:
-   CMD [table] /line, or the program's own screen for /help, /leave and /tutorial. A reply of one line of up
+   COMMAND [table] /line, or the program's own screen for /help, /leave and /tutorial. A reply of one line of up
    to 80 characters goes into cmd_said for the message line and the status line; a longer one is shown as
-   pages. A confirmation (DLG) opens its
+   pages. A confirmation (DIALOG) opens its
    dialog, and Yes sends the confirmed form. The flags returned say what happened. */
 #define CMD_MAX 60
 #define C_SAID 1                        /* cmd_said has a line for the message line */

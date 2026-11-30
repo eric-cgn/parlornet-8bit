@@ -11,7 +11,7 @@
 char cmd_said[81];
 static char line[41];                   /* one line cut from a longer text (cut) */
 static char cmd[CMD_MAX + 2];
-static char words_[120];                /* the words of a confirmation, from the parlor's INF lines */
+static char words_[120];                /* the words of a confirmation, from the parlor's INFO lines */
 
 /* The first line of s that fits in w columns, cut at a space, into line; returns the rest of s. */
 static const char *__fastcall__ cut(const char *s, unsigned char w)
@@ -247,8 +247,9 @@ static unsigned char cmd_reply(void)
     }
     if (!r_n)
         return C_SENT;
-    if (strncmp(pg_line[0], "DLG ", 4) == 0) {
-        /* DLG kind [table], then the dialog's words: Yes sends CMD [table] YES /kind */
+    words(pg_line[0]);
+    if (is_rp(w[0], RP_DIALOG)) {
+        /* DIALOG kind [table], then the dialog's words: Yes sends COMMAND [table] YES /kind */
         words_[0] = 0;
         for (i = 1; i < pg_n; ++i)
             if (strlen(words_) + strlen(pg_line[i]) < sizeof words_ - 2) {
@@ -256,12 +257,12 @@ static unsigned char cmd_reply(void)
                     strcat(words_, " ");
                 strcat(words_, pg_line[i]);
             }
-        words(pg_line[0]);
         out = is(w[1], "quit");
-        q_set("CMD");
+        q_req(RQ_COMMAND);
         if (wn > 2)
             q_add(w[2]);
-        q_add("YES /");
+        q_add("YES");
+        q_add("/");
         q_cat(w[1]);
         if (dialog(words_, 0) != D_YES)
             return C_REDRAW;
@@ -298,7 +299,7 @@ unsigned char __fastcall__ cmd_send(unsigned int table, const char *s)
     for (i = 0; i < 3; ++i)
         if (n - 1 == strlen(own[i]) && strncmp(cmd + 1, own[i], n - 1) == 0)
             return C_HELP << i;
-    q_set("CMD");
+    q_req(RQ_COMMAND);
     if (table)
         q_num(table);
     q_add(cmd);

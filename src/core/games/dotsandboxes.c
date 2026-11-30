@@ -158,7 +158,7 @@ static void db_hover(unsigned char id)
 /* The other player's line in words: "ann drew a1-b1 and closed a box." */
 static void db_event(void)
 {
-    if (is(w[3], "LINE") && wn > 5 && num(w[4]) != (unsigned char)g_seat) {
+    if (ev_kind == RP_LINE && wn > 5 && num(w[4]) != (unsigned char)g_seat) {
         strcat(g_who(num(w[4])), " drew ");
         strcat(g_last, w[5]);
         if (wn > 7)
@@ -196,7 +196,10 @@ static void db_empty(void)
     memset(cnt, 0, 4);
 }
 
+/* The kinds of event the game shows (table.c asks for them while the game runs). */
+static const unsigned char kinds[] = {RP_LINE, 0};
+
 #pragma rodata-name (push, "OVHDR")
 const struct game g_dotsandboxes = {"dotsandboxes", "Dots and Boxes", db_begin, db_line, db_draw, db_click, db_key,
-                                    1, db_event, db_hover, 0, db_say, db_empty};
+                                    1, db_event, db_hover, 0, db_say, db_empty, kinds};
 #pragma rodata-name (pop)

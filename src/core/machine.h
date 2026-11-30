@@ -241,8 +241,8 @@ extern unsigned char signin_note;
 extern unsigned int ticks;
 void tick_poll(void);
 
-/* The time signed in, from 0 when sign-in completes, shown in whole minutes: the seconds the parlor gave (TIM,
-   asked by clk_sync about every 32 seconds), counted on between by the ticks. TIM's secs more than 30 seconds
+/* The time signed in, from 0 when sign-in completes, shown in whole minutes: the seconds the parlor gave (TIME,
+   asked by clk_sync about every 32 seconds), counted on between by the ticks. TIME's secs more than 30 seconds
    over the program's own count are not taken. On the 6502 machines this is assembly shared by both
    (src/common/6502/clock.inc and clockvars.inc). */
 extern unsigned char clk_t[3];          /* seconds */
@@ -252,7 +252,7 @@ void __fastcall__ clk_set(const char *secs);   /* from decimal seconds */
 unsigned char clk_min(void);            /* the minutes within the hour, which change once a minute */
 const char *clk_text(void);             /* whole minutes ("5m", "1h 5m"), right-aligned in 8 characters (clk_buf) */
 extern char clk_buf[9];
-void clk_sync(void);                    /* TIM, when 32 seconds have turned over */
+void clk_sync(void);                    /* TIME, when 32 seconds have turned over */
 extern unsigned char clk_tim_off, clk_tim_at;
 void clk_show(void);                    /* at the right end of the graphics title row, when it changed */
 
