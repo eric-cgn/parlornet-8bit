@@ -226,7 +226,7 @@ The program and the overlays are packed with the program's own LZ packing (`tool
   - `games/`: one file per game, its rules (the board's lines, the events it shows, the moves it sends), each an overlay. It includes the machine's drawing of its board, `draw/NAME.c`.
   - `machine.h`: the machine interface, everything the core asks of a machine (the line, input, the text screen, the graphics screen kit, the games' drawing, overlays, the clock, start-up), each with what the Apple II and the C64 do. Each machine's `machdefs.h` sets its constants and capabilities.
 - `src/common`: what more than one machine uses.
-  - `ui_targets.c`: the screen kit's targets, the nearest one for the arrow keys, and waiting for a key, in plain C.
+  - `ui_targets.c`: the screen kit's table of grids, the hit test for the mouse, the next cell for the arrow keys, and waiting for a key, in plain C.
   - `ui_hgr.c`: text, outlines and buttons, for a machine whose drawing has the Apple's Hi-Res primitives (the Apple II's and the C64's).
   - `6502/reply.inc` and `6502/clock.inc`: the reply reader and the time signed in, in 6502 assembly that each machine's `sys.s` includes.
 - `src/apple2`: the Apple IIe and IIgs (`apple2.h` declares the machine's own calls).

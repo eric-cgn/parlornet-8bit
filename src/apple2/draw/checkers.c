@@ -63,8 +63,8 @@ static void draw_sq(unsigned char s, char c)
     }
 }
 
-/* A panel button: its words at column x, line y, and target id on their middle, as ui_button puts a
-   button's target, since the words change with the turn. With no words the target is out of use. */
+/* A panel button: its words at column x, line y, and the width of its grid of one cell, which follows the words
+   since they change with the turn. With no words the grid is out of use. */
 static void button(unsigned char x, unsigned char y, const char *s, unsigned char id)
 {
     unsigned char i = ui_find(id);
