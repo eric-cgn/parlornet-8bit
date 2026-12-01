@@ -59,7 +59,7 @@ joy 16
 wait 1200
 where
 snap gsj_board
-point 0
+point 1
 joy 8
 joy 8
 joy 8

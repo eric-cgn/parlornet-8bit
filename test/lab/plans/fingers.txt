@@ -25,7 +25,7 @@ key ret
 wait 200
 key ret
 wait 1200
-point 0
+point 1
 arrows RL
 wait 30
 snap finger_fr
@@ -43,7 +43,7 @@ key ret
 wait 200
 key ret
 wait 1200
-point 0
+point 1
 arrows RL
 wait 30
 snap finger_nc
@@ -63,7 +63,7 @@ key ret
 wait 200
 key ret
 wait 1500
-point 0
+point 1
 arrows RL
 wait 30
 snap finger_gw

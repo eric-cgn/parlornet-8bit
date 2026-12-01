@@ -25,7 +25,7 @@ key ret
 wait 1200
 need bgplay wes Swordfish 1997
 wait 60
-point 7
+point 0 5
 arrows U
 wait 30
 snap bar_any
@@ -36,7 +36,7 @@ type h
 wait 600
 need bgbarme wes Swordfish 1997
 wait 60
-point 7
+point 0 5
 arrows U
 wait 30
 snap bar_me

@@ -12,17 +12,16 @@ waittext password 600
 type Swordfish 1997\r
 waittext again 600
 type Swordfish 1997\r
-wait 400
-key ret
+wait 600
+click 200
 wait 200
-arrows DDDDD
-key ret
+click 5
 wait 200
-key ret
+click 0
 wait 200
-key ret
+click 0
 wait 200
-key ret
+click 0
 wait 200
 wait 1300
 snap gw_start
@@ -39,7 +38,7 @@ snap gw_mid
 need gwhover eve Swordfish 1997
 wait 30
 snap gw_hover
-point 225
+point 2
 arrows R
 wait 60
 snap gw_hover_rack
