@@ -4,8 +4,8 @@
    END, Undo takes a step back. The board is turned so that the player's own men start at the bottom (flip).
 
    The machine draws it (draw/checkers.c, included below: ck_draw and redraw), each dark square as sq_want
-   says, and two buttons with the words panel_offer chooses; the dark squares are targets 1 to 32, the
-   buttons ID_A and ID_B. */
+   says, and two buttons with the words panel_offer chooses. The dark squares are eight grids of four, one for
+   each row on the screen (its id the row, 0 at the top), and the buttons ID_A and ID_B. */
 #include <string.h>
 #include "machine.h"
 #include "net.h"
@@ -22,6 +22,14 @@ static unsigned char path[16], npath;   /* J: the moving piece's path this turn 
 static signed char drawer = -1;         /* D: a draw offer waits, from this seat */
 static unsigned char sel, flip;
 static const char *offer_a, *offer_b;   /* the panel's buttons ("" for none) */
+
+/* The dark square (1 to 32) in cell col of the grid for screen row row: the board is turned half round when
+   flip says so. */
+static unsigned char sq_at(unsigned char row, unsigned char col)
+{
+    unsigned char s = row * 4 + col + 1;
+    return flip ? 33 - s : s;
+}
 
 static void ck_begin(void)
 {
@@ -91,6 +99,7 @@ static void panel_offer(void)
 static void board_state(void)
 {
     flip = g_seat != 1;                 /* Black (seat 0) starts on 1-12, at the top unturned */
+    ui_tie = flip;                      /* (the arrows take the lower square of two as near, as the numbers run) */
     if (npath && strcmp(phase, "move") == 0 && g_myturn)
         sel = path[npath - 1];
 }
@@ -132,6 +141,7 @@ static void ck_click(unsigned char id)
     }
     if (strcmp(phase, "move") != 0)
         return;
+    id = sq_at(id, t_c);
     if (!sel || (id != sel && can_go(id, 0) && !npath)) {
         if (!can_go(id, 0)) {
             g_message("No piece of yours can move from there.");
@@ -165,7 +175,10 @@ static void ck_hover(unsigned char id)
 {
     static char b[42];
     const char *s;
-    unsigned char n = id;
+    unsigned char n;
+    if (id < 8)
+        id = sq_at(id, t_c);
+    n = id;
     if (strcmp(phase, "done") == 0)
         s = id == ID_A ? "Press " KEY_RET " to end your turn." : id == ID_B ? "Press " KEY_RET " to undo a step." :
             "Press " OA "E to end your turn or " OA "U to undo.";

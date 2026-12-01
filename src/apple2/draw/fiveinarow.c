@@ -57,9 +57,7 @@ static void fr_draw(void)
     }
     if (g_full) {
         memset(shown, 0xFF, sizeof shown);
-        for (y = 0; y < size; ++y)
-            for (x = 0; x < size; ++x)
-                ui_target(((X0 + 2 * x) * 7 + 7) / 2, Y0 + 10 * y + 4, 3, 5, y * size + x);
+        ui_grid(X0 * 2, Y0 - 1, 4, 10, size, size, G_BOARD);
     }
     for (y = 0; y < size; ++y)
         for (x = 0; x < size; ++x)

@@ -3,9 +3,9 @@
      db_draw(void)
      sel_frame(void)
    and draw, in the game's area (GAME_TOP to MSG_Y): the dots, the lines (HL, VL) and the boxes taken in their
-   player's letter; sel_frame shows the chosen dot (seld) or takes it away; each dot a target, its id row *
-   (bw + 1) + column. The rules file's first comment is the contract; src/c64/draw/dotsandboxes.c is a
-   finished one. */
+   player's letter; sel_frame shows the chosen dot (seld) or takes it away. The dots are one grid, G_DOTS, of bw + 1 columns by
+   bh + 1 rows, each dot in the middle of its cell. The rules file's first comment is the contract, and
+   src/c64/draw/dotsandboxes.c is a finished one. */
 
 static void db_draw(void)
 {

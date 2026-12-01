@@ -8,8 +8,10 @@
    back (a tile played this turn only). Done ends the turn: the parlor keeps it if the table is valid,
    and otherwise puts everything back and deals a tile. Undo takes back a step, Reset the whole turn.
 
-   The machine draws it (draw/rummytile.c, included below: rt_draw and redraw), with the targets: a set's
-   places row * SETMAX + place, the rack's ID_RACK up, the buttons ID_DONE to ID_DOWN. */
+   The machine draws it (draw/rummytile.c, included below: rt_draw and redraw), with a grid for each
+   row of sets on the screen (its id the row, 0 to ROWS - 1, a tile its cell, as many cells as the set has),
+   a grid for each of the rack's rows (ID_RACK + the row, 13 tiles to a row), and the buttons ID_DONE to
+   ID_DOWN. */
 #include <string.h>
 #include "machine.h"
 #include "net.h"
@@ -19,7 +21,7 @@
 #define SETMAX 13
 #define MAXR 39
 #define ROWS 8                          /* sets shown at once */
-#define ID_RACK 110
+#define ID_RACK 110                     /* + the row of the rack, 0 to 2 */
 #define ID_DONE 200
 #define ID_UNDO 201
 #define ID_RESET 202
@@ -151,9 +153,9 @@ static void rt_click(unsigned char id)
         g_message("It's not your turn.");
         return;
     }
-    if (id < ROWS * SETMAX) {             /* a tile (or the first place) of a set on the table */
-        k = top + id / SETMAX;
-        p = id % SETMAX;
+    if (id < ROWS) {                      /* a tile (or the first place) of a set on the table */
+        k = top + id;
+        p = t_c;
         if (k >= nsets)
             return;
         if (rack_tiles(tok)) {
@@ -183,8 +185,8 @@ static void rt_click(unsigned char id)
         redraw();
         return;
     }
-    if (id >= ID_RACK && id < ID_RACK + MAXR) {
-        p = id - ID_RACK;
+    if (id >= ID_RACK && id < ID_RACK + 3) {
+        p = (id - ID_RACK) * 13 + t_c;
         if (tsel_k >= 0) {              /* a table tile back to the rack */
             strcpy(tok, utoa10(tsel_k + 1));
             strcat(tok, ".");
@@ -256,17 +258,17 @@ static void rt_hover(unsigned char id)
     unsigned char k, p, n = 0;
     for (k = 0; k < nrack; ++k)
         n += rsel[k];
-    if (id >= ID_RACK && id < ID_RACK + nrack) {
-        p = id - ID_RACK;
+    if (id >= ID_RACK && id < ID_RACK + 3) {
+        p = (id - ID_RACK) * 13 + t_c;
         strcpy(b, tsel_k >= 0 ? "Press " KEY_RET " to take it back." : rsel[p] ? "Press " KEY_RET " to let go of "
                : "Press " KEY_RET " to pick ");
         if (tsel_k < 0) {
             strcat(b, tile_name(t, rack[p]));
             strcat(b, ".");
         }
-    } else if (id < ROWS * SETMAX) {
-        k = top + id / SETMAX;
-        p = id % SETMAX;
+    } else if (id < ROWS) {
+        k = top + id;
+        p = t_c;
         strcpy(b, n ? "Press " KEY_RET " to put them on set " : tsel_k >= 0 ? "Press " KEY_RET " to move it to set "
                : p < set_n[k] ? "Press " KEY_RET " to pick a tile of set " : "Pick tiles from your rack.");
         if (b[strlen(b) - 1] == ' ') {

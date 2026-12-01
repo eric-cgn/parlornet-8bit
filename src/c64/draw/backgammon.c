@@ -37,6 +37,12 @@ static unsigned char mx(unsigned char x, unsigned char w)
     return left ? 29 - x - w : x;
 }
 
+#define QS 2                            /* a point's step to the next, in columns */
+static unsigned char qx(unsigned char h)   /* the column of the first point of half h, left to right */
+{
+    return left ? (h ? 16 : 2) : (h ? 15 : 1);
+}
+
 /* Where point p is drawn: its cell column and whether it is in the top row. */
 static unsigned char col_of(unsigned char p, unsigned char *top)
 {
@@ -275,14 +281,12 @@ static void play_step(unsigned char k)
    button's target, since the words change with the turn. With no words the target is out of use. */
 static void button(unsigned char x, unsigned char y, const char *s, unsigned char id)
 {
-    unsigned char i = ui_find(id), hw = 0;
-    if (*s) {
+    unsigned char i = ui_find(id);
+    if (*s)
         ui_button_draw(x, y, s);
-        hw = (unsigned char)(strlen(s) + 2) << 1;
-    }
     if (i < t_n) {
-        t_x[i] = (unsigned char)(x << 2) + hw;
-        t_hw[i] = hw;
+        t_w[i] = (strlen(s) + 2) * 2;
+        ui_cols(i, *s ? 1 : 0);
     }
 }
 
@@ -334,7 +338,7 @@ static void draw_panel(void)
 
 static void bg_draw(void)
 {
-    unsigned char p, top;
+    unsigned char p, c;
     board_view();
     if (g_full) {
         sel = 0;
@@ -350,16 +354,17 @@ static void bg_draw(void)
         hg_fg = C_WHITE;
         hg_bg = wood();
         hgr_color();
-        for (p = 1; p <= 24; ++p) {
-            unsigned char x = col_of(p, &top);
+        for (p = 1; p <= 24; ++p)
             label(p, 0);
-            ui_target(x * 4 + 4, top ? TOP + 36 : BOT - 20, 4, 36, p);
+        for (p = 0; p < 4; ++p) {      /* the points, in the order of their numbers (the bottom row's from 1) */
+            c = left ^ (p & 1) ^ !(p >> 1);
+            ui_grid(qx(c) * 2, p >> 1 ? TOP : BOT - 56, 4, 72, 6, 1, (p >> 1) << 1 | c);
         }
         /* the bar: on my checkers there, below the cube in the middle */
-        ui_target(mx(13, 2) * 4 + 4, MID + 24, 4, 8, ID_BAR);
-        ui_target(mx(27, 2) * 4 + 4, MID, 4, 72, ID_OFF);
-        ui_target(30 * 4, 68, 0, 4, ID_A);     /* (put on their words by button) */
-        ui_target(30 * 4, 108, 0, 4, ID_B);
+        ui_target(mx(13, 2) * 2, MID + 16, 4, 16, ID_BAR);
+        ui_target(mx(27, 2) * 2, 16, 4, 144, ID_OFF);
+        ui_grid(60, 64, 2, 8, 0, 1, ID_A);     /* (put on their words by button) */
+        ui_grid(60, 104, 2, 8, 0, 1, ID_B);
     }
     if (g_full)
         nq = 0;

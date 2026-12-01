@@ -2,11 +2,13 @@
    sowing order; a move is a pit number, 1 to 6 along the mover's own row. The machine draws the board
    (draw/mancala.c, included below: mc_draw), the player's row along the bottom, pit 1 on the left and their
    store on the right, the other row along the top, read right to left, with its store on the left; the
-   player's pits are targets 1 to 6. */
+   player's pits are one grid, G_PITS, of 6 cells by 1. */
 #include <string.h>
 #include "machine.h"
 #include "net.h"
 #include "game.h"
+
+#define G_PITS 1                        /* the player's pits, pit 1 on the left (the cell t_c is pit t_c + 1) */
 
 static unsigned char cnt[14];
 static unsigned char last_seat = 255, last_pit;
@@ -40,14 +42,15 @@ static void mc_line(void)
 static void mc_click(unsigned char id)
 {
     static char t[2];
+    (void)id;
     if (!g_myturn) {
         g_message("It's not your turn.");
         return;
     }
-    t[0] = '0' + id;
+    t[0] = '1' + t_c;
     t[1] = 0;
     if (!m_has(t)) {
-        g_message(cnt[me * 7 + id - 1] ? "That pit may not be played now." : "That pit is empty.");
+        g_message(cnt[me * 7 + t_c] ? "That pit may not be played now." : "That pit is empty.");
         return;
     }
     g_move(t);
@@ -58,10 +61,11 @@ static void mc_hover(unsigned char id)
 {
     static char b[48];
     unsigned char n;
-    if (id == 255 || id > 6) {
+    if (id != G_PITS) {
         g_message("Move to a pit of your row.");
         return;
     }
+    id = t_c + 1;
     n = cnt[me * 7 + id - 1];
     if (!n) {
         strcpy(b, "Pit ");
@@ -95,8 +99,9 @@ static void mc_event(void)
 /* 1 to 6 move the pointer to that pit, and Return sows it. */
 static unsigned char mc_key(unsigned char k)
 {
-    if (k >= '1' && k <= '6' && (k = ui_find(k - '0')) != 255) {
-        ui_point(k);
+    unsigned char i = ui_find(G_PITS);
+    if (k >= '1' && k <= '6' && i != 255) {
+        ui_point_cell(i, k - '1', 0);
         return 1;
     }
     return 0;

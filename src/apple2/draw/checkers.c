@@ -67,14 +67,12 @@ static void draw_sq(unsigned char s, char c)
    button's target, since the words change with the turn. With no words the target is out of use. */
 static void button(unsigned char x, unsigned char y, const char *s, unsigned char id)
 {
-    unsigned char i = ui_find(id), hw = 0;
-    if (*s) {
+    unsigned char i = ui_find(id);
+    if (*s)
         ui_button_draw(x, y, s);
-        hw = (unsigned char)((strlen(s) + 2) * 7) >> 2;
-    }
     if (i < t_n) {
-        t_x[i] = (unsigned char)((x * 7) >> 1) + hw;
-        t_hw[i] = hw;
+        t_w[i] = (strlen(s) + 2) * 2;
+        ui_cols(i, *s ? 1 : 0);
     }
 }
 
@@ -125,12 +123,15 @@ static void ck_draw(void)
             for (c = 0; c < 8; ++c)
                 if (!((r + c) & 1))
                     ui_rect(X0 + c * CW, Y0 + r * CH, CW, CH, mono ? F_GREY : F_ORANGE);
-        for (s = 1; s <= 32; ++s) {
-            place_sq(s);
-            ui_target((sq_x * 7 + CW * 7 / 2) / 2, sq_y + CH / 2, CW * 7 / 4, CH / 2, s);
+        /* a row's grid: its four dark squares, each in the middle of a cell two squares wide (the first starts
+           left of the screen's edge, where a position wraps round); the rows in the order of the squares'
+           numbers, so that the first square is the first target */
+        for (s = 0; s < 8; ++s) {
+            r = flip ? 7 - s : s;
+            ui_grid(X0 * 2 + (r & 1 ? 0 : CW * 2) - CW, Y0 + r * CH, CW * 4, CH, 4, 1, r);
         }
-        ui_target(PX * 7 / 2, 70, 0, 5, ID_A);     /* (put on their words by button) */
-        ui_target(PX * 7 / 2, 90, 0, 5, ID_B);
+        ui_grid(PX * 2, 65, 2, 11, 0, 1, ID_A);     /* (put on their words by button) */
+        ui_grid(PX * 2, 85, 2, 11, 0, 1, ID_B);
     }
     board_state();
     for (s = 1; s <= 32; ++s) {
