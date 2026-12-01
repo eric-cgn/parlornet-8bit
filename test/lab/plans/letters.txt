@@ -75,7 +75,7 @@ click 0
 wait 100
 click 0
 wait 900
-click 0
+click 1 0
 wait 60
 snap lt_dots_picked
 key esc
@@ -86,8 +86,6 @@ wait 400
 click 200
 wait 200
 click 5
-wait 100
-click 0
 wait 100
 click 0
 wait 100

@@ -61,18 +61,16 @@ static void draw_sq(unsigned char s, char c)
     }
 }
 
-/* A panel button: its words at column x, line y, and target id on their middle, as ui_button puts a
-   button's target, since the words change with the turn. With no words the target is out of use. */
+/* A panel button: its words at column x, line y, and the width of its grid of one cell, which follows the words
+   since they change with the turn. With no words the grid is out of use. */
 static void button(unsigned char x, unsigned char y, const char *s, unsigned char id)
 {
-    unsigned char i = ui_find(id), hw = 0;
-    if (*s) {
+    unsigned char i = ui_find(id);
+    if (*s)
         ui_button_draw(x, y, s);
-        hw = (unsigned char)(strlen(s) + 2) << 1;
-    }
     if (i < t_n) {
-        t_x[i] = (unsigned char)(x << 2) + hw;
-        t_hw[i] = hw;
+        t_w[i] = (strlen(s) + 2) * 2;
+        ui_cols(i, *s ? 1 : 0);
     }
 }
 
@@ -122,12 +120,14 @@ static void ck_draw(void)
             for (c = 0; c < 8; ++c)
                 if (!((r + c) & 1))
                     piece_at('.', X0 + c * 2, Y0 + r * 16, mono ? C_LGREY : C_YELLOW);
-        for (s = 1; s <= 32; ++s) {
-            place_sq(s);
-            ui_target(sq_x * 4 + 4, sq_y + 8, 4, 8, s);
+        /* a row's grid: its four dark squares, each in the middle of a cell two squares wide (the order of the
+           squares' numbers, so that the first square is the first target) */
+        for (s = 0; s < 8; ++s) {
+            r = flip ? 7 - s : s;
+            ui_grid(X0 * 2 + (r & 1 ? 0 : 4) - 2, Y0 + r * 16, 8, 16, 4, 1, r);
         }
-        ui_target(PX * 4, 76, 0, 4, ID_A);     /* (put on their words by button) */
-        ui_target(PX * 4, 92, 0, 4, ID_B);
+        ui_grid(PX * 2, 72, 2, 8, 0, 1, ID_A);     /* (put on their words by button) */
+        ui_grid(PX * 2, 88, 2, 8, 0, 1, ID_B);
     }
     board_state();
     if (!sel)

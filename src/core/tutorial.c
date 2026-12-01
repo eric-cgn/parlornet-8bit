@@ -12,7 +12,8 @@
 #include "frame.h"
 #include "ovl.h"
 
-#define B_UNDO 20                       /* the panel's Undo button; the squares are 0 to 8 */
+#define B_UNDO 20                       /* the panel's Undo button */
+#define G_BOARD 0                       /* the board, a grid of 3 by 3 squares, the cell t_r * 3 + t_c */
 #define BX 2                            /* the board: its left column, top line, a square's columns and lines */
 #define BY 24
 #define SW 5
@@ -156,7 +157,12 @@ static void buttons(void)
 static void draw(void)
 {
     static const char cols[] = "abc";
-    unsigned char i, keep = t_cur < t_n ? t_id[t_cur] : 0;
+    unsigned char i, keep = 0, kc = 0, kr = 0;
+    if (t_cur < t_n) {
+        keep = t_id[t_cur];
+        kc = t_c;
+        kr = t_r;
+    }
     ui_cls();
     ui_ink(F_BLACK, F_WHITE);
     ui_textn(0, 0, "Tic Tac Toe tutorial", 32);
@@ -168,11 +174,9 @@ static void draw(void)
         line[0] = '1' + i;
         ui_text(0, BY + i * SH + 12, line);
     }
-    for (i = 0; i < 9; ++i) {
+    for (i = 0; i < 9; ++i)
         square(i);
-        ui_target((BX + i % 3 * SW) * COL_PX / 2 + SW * COL_PX / 4, BY + i / 3 * SH + SH / 2, SW * COL_PX / 4 - 1,
-                  SH / 2 - 1, i);
-    }
+    ui_grid(BX * 2, BY, SW * 2, SH, 3, 3, G_BOARD);
     ui_text(PX, 16, "X  you");
     ui_text(PX, 24, "O  tutorial partner");
     ui_text(PX, 40, "Tutorial only.");
@@ -181,7 +185,7 @@ static void draw(void)
     ui_button(PX, MSG_Y - 16, "Undo", B_UNDO);
     buttons();
     lesson();
-    ui_point(ui_find(keep));
+    ui_point_cell(ui_find(keep), kc, kr);
     instruct(0);
 }
 
@@ -353,7 +357,8 @@ static void resign(void)
 
 static void run(void)
 {
-    unsigned char k, at = 255;
+    unsigned char k;
+    unsigned int at = 0xFFFF;
     memset(board, ' ', sizeof board);
     step = 1;
     chat_n = 0;
@@ -364,9 +369,9 @@ static void run(void)
     draw();
     while (!done) {
         k = ui_poll();
-        if (t_cur != at) {
-            at = t_cur;
-            if (step == 2 && at < t_n && t_id[at] == 4)
+        if (UI_AT() != at) {
+            at = UI_AT();
+            if (step == 2 && t_cur < t_n && t_id[t_cur] == G_BOARD && t_c == 1 && t_r == 1)
                 next();
         }
         if (!k)
@@ -379,11 +384,13 @@ static void run(void)
                 next();
                 continue;
             }
-            if (k < 9) {
+            if (k == G_BOARD) {
+                k = t_r * 3 + t_c;
                 if (board[k] != ' ')
                     answer("That square is taken.");
                 else
                     place(k);
+                continue;
             } else if (k == B_UNDO)
                 k = U_OA | 'U';
             else if (k == B_CHAT)
@@ -394,8 +401,6 @@ static void run(void)
                 k = U_OA | 'R';
             else if (k == B_LOBBY)
                 return;
-            if (k < 9)
-                continue;
         }
         if (k == (U_OA | 'U') && step >= 5) {
             if (step == 5) {

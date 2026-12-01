@@ -3,12 +3,14 @@
    squares where the other end may go are marked, other_end), or Random places the rest. Ready ends the
    placing. While shooting, the large grid is the other player's waters, where a click fires, and the small
    grid is the player's own. The machine draws them (draw/navalcombat.c, included below: nc_draw and
-   redraw), the large grid's squares targets row * 10 + column, the buttons ID_RANDOM to ID_READY. */
+   redraw), the large grid a grid of 10 by 10 squares, G_BOARD (the cell t_r * 10 + t_c), and the buttons ID_RANDOM to
+   ID_READY, which exist only while placing. */
 #include <string.h>
 #include "machine.h"
 #include "net.h"
 #include "game.h"
 
+#define G_BOARD 1                       /* the large grid */
 #define ID_RANDOM 100
 #define ID_UNDO 101
 #define ID_CLEAR 102
@@ -103,7 +105,7 @@ static unsigned char other_end(unsigned char x, unsigned char y)
 static void nc_click(unsigned char id)
 {
     static char t[10];
-    unsigned char x = id % 10, y = id / 10;
+    unsigned char x = t_c, y = t_r, at = y * 10 + x;
     if (id >= ID_RANDOM) {
         if (!placing() || ready[me()] || g_seat < 0)
             return;
@@ -116,8 +118,8 @@ static void nc_click(unsigned char id)
             g_message("");
             return;
         }
-        if (sel < 0 || sel == id) {
-            sel = sel == id ? -1 : id;
+        if (sel < 0 || sel == at) {
+            sel = sel == at ? -1 : at;
             if (sel >= 0 && nextlen == 1) {     /* a ship of one square */
                 sq_name(t, x, y);
                 strcat(t, "-");
@@ -132,7 +134,7 @@ static void nc_click(unsigned char id)
             return;
         }
         if (!other_end(x, y)) {
-            sel = id;
+            sel = at;
             g_message("");
             redraw();
             return;
@@ -162,7 +164,7 @@ static void nc_hover(unsigned char id)
 {
     static char b[42];
     const char *s = 0;
-    unsigned char x = id % 10, y = id / 10;
+    unsigned char x = t_c, y = t_r;
     if (placing()) {
         s = id == ID_RANDOM ? "Press " KEY_RET " for a random fleet." : id == ID_UNDO ? "Press " KEY_RET " to undo a ship." :
             id == ID_CLEAR ? "Press " KEY_RET " to take back every ship." :
@@ -173,7 +175,7 @@ static void nc_hover(unsigned char id)
             strcat(b, utoa10(nextlen));
             strcat(b, "-square ship.");
         }
-    } else if (id < 100) {
+    } else if (id == G_BOARD) {
         strcpy(b, grid[1 - me()][y][x] != '.' ? "You fired at " : "Press " KEY_RET " to fire at ");
         sq_name(b + strlen(b), x, y);
         strcat(b, b[0] == 'Y' ? " already." : ".");

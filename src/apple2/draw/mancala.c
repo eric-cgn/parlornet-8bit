@@ -66,10 +66,8 @@ static void mc_draw(void)
             ui_rect(BX, BY, 2 + 8 * PW, 74, F_ORANGE);
         else
             ui_box(BX * 7, BY, (2 + 8 * PW) * 7, 74);
-        for (k = 1; k <= 6; ++k) {
-            place(me * 7 + k - 1);
-            ui_target((at_x * 7 + 14) / 2, at_y + 12, 13, 12, k);
-        }
+        place(me * 7);
+        ui_grid(at_x * 2, at_y, PW * 2, 24, 6, 1, G_PITS);
     }
     last_mark(0);
     for (k = 0; k < 14; ++k)

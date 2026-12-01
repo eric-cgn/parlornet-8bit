@@ -11,8 +11,8 @@
    line, and OA-V shows every letter's points, as the table's TIL lines give them.
 
    The machine draws it (draw/gridwords.c, included below: gw_draw, redraw and values_chart), each square as
-   want() says, the squares targets row * N + column, the rack's tiles ID_RACK up, the buttons ID_PLAY to
-   ID_PASS. The look keeps clear of the commercial game's colors (docs/design/gridwords-colours.md). */
+   want() says, the board a grid of N by N squares (G_BOARD), the rack a grid of 7 tiles (G_RACK), the buttons
+   ID_PLAY to ID_PASS. The look keeps clear of the commercial game's colors (docs/design/gridwords-colours.md). */
 #include <string.h>
 #include "machine.h"
 #include "net.h"
@@ -20,7 +20,8 @@
 #include "frame.h"
 
 #define N 15
-#define ID_RACK 225                     /* + index */
+#define G_BOARD 1                       /* the board's grid, the cell t_r * N + t_c */
+#define G_RACK 2                        /* the rack's grid of 7 by 1 tiles */
 #define ID_PLAY 232
 #define ID_CLEAR 233
 #define ID_SWAP 234
@@ -236,11 +237,11 @@ static void build(void)
         else
             --x;
     }
-    strcpy(tok, "PLAY ");
+    strcpy(tok, "PLAY\t");
     strcat(tok, utoa10(x + 1));
-    strcat(tok, " ");
+    strcat(tok, "\t");
     strcat(tok, utoa10(y + 1));
-    strcat(tok, down ? " V " : " H ");
+    strcat(tok, down ? "\tV\t" : "\tH\t");
     while (x < N && y < N && n < 36) {
         c = tile[y][x];
         if (c) {
@@ -312,8 +313,8 @@ static void gw_click(unsigned char id)
         g_message("It's not your turn.");
         return;
     }
-    if (id < N * N) {
-        unsigned char x = id % N, y = id / N;
+    if (id == G_BOARD) {
+        unsigned char x = t_c, y = t_r;
         if (swap_mode)
             return;
         if (tile[y][x]) {
@@ -341,8 +342,8 @@ static void gw_click(unsigned char id)
         redraw();
         return;
     }
-    if (id >= ID_RACK && id < ID_RACK + 7) {
-        i = id - ID_RACK;
+    if (id == G_RACK) {
+        i = t_c;
         if (i >= nrack)
             return;
         if (swap_mode) {
@@ -384,7 +385,7 @@ static void gw_click(unsigned char id)
             redraw();
             break;
         }
-        strcpy(b, "EXCH ");
+        strcpy(b, "EXCH\t");
         for (i = 0; i < nrack; ++i)
             if (swap_marks & (1 << i)) {
                 unsigned char n = strlen(b);
@@ -446,10 +447,10 @@ static void gw_hover(unsigned char id)
     static char b[42];
     char c = 0;
     const char *s;
-    if (id < N * N)
-        c = tile[id / N][id % N];
-    else if (id >= ID_RACK && id < ID_RACK + 7 && id - ID_RACK < nrack)
-        c = rack[id - ID_RACK];
+    if (id == G_BOARD)
+        c = tile[t_r][t_c];
+    else if (id == G_RACK && t_c < nrack)
+        c = rack[t_c];
     if (c) {
         if (c == '_' || c >= 'a') {
             strcpy(b, "A blank");
@@ -478,8 +479,8 @@ static void gw_hover(unsigned char id)
     else if (id == ID_SWAP)
         s = "Press " KEY_RET " to exchange tiles.";
     else if (sx >= 0)
-        s = id == sx + sy * N ? "Type the letters, or " KEY_RET " to turn it." : "Type the letters of your word.";
-    else if (id < N * N)
+        s = id == G_BOARD && t_c == sx && t_r == sy ? "Type the letters, or " KEY_RET " to turn it." : "Type the letters of your word.";
+    else if (id == G_BOARD)
         s = "Press " KEY_RET " to start your word here.";
     else
         s = "Press " KEY_RET " where your word starts.";

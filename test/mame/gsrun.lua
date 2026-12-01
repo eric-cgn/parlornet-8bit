@@ -6,7 +6,7 @@
 --   mrel DX DY           move by raw ADB counts (about 0.6 pixel each)
 --   mhome                pin the pointer to the top-left corner
 --   mdown / mup          mouse button
---   click [X Y]          (move there and) click
+--   mclick [X Y]         (move there and) click the mouse
 --   dclick [X Y]         (move there and) double-click
 --   drag X Y             button down here, move to X Y, button up (menus: mto title, drag item)
 --   key K[+K...]         press keys together (ADB key names or aliases: cmd opt shift ctrl ret esc tab
@@ -22,8 +22,9 @@
 --   title [N]            the title screen (Hi-Res, not Super Hi-Res), which waits for a key: Return each
 --                        second while it is up, until it is gone; at most N frames
 --   dumptext NAME        the text screen into /out/NAME.txt
---   click ID             make the pointer's target ID current, as the arrow keys would, and press Return
---   point ID             make it current without a key
+--   click ID [CELL]      make the grid ID's cell CELL (row by row, 0 for the first, or for a button) the
+--                        pointer's, as the arrow keys would, and press Return
+--   point ID [CELL]      make it current without a key
 --   arrows RLUD...       arrow keys, one after another
 --   oa C                 Open-Apple and the key C
 --   need WHAT            ask the orchestrator (orch.py) for the steps of a move, and run them next
@@ -42,6 +43,22 @@ end
 local log = io.open("/out/run.log", "w")
 local function L(s) log:write(s .. "\n"); log:flush() end
 local space = manager.machine.devices[":maincpu"].spaces["program"]
+-- Make the cell of a grid current in the program's bank (base): "ID [CELL]", the grid's id and the cell (row by
+-- row, 0 if none), written to its t_cur, t_c and t_r. Returns the id, or nil when no grid has it.
+local function aim(base, arg)
+  local id, cell = arg:match("^(%d+)%s*(%d*)$")
+  id = tonumber(id); cell = tonumber(cell) or 0
+  local n = space:read_u8(base + ADDR.t_n)
+  local found = nil
+  for k = 0, n - 1 do if space:read_u8(base + ADDR.t_id + k) == id then found = k end end
+  if not found then return nil end
+  local cols = space:read_u8(base + ADDR.t_rc + found) >> 4
+  if cols == 0 then cols = 1 end
+  space:write_u8(base + ADDR.t_cur, found)
+  space:write_u8(base + ADDR.t_c, cell % cols)
+  space:write_u8(base + ADDR.t_r, cell // cols)
+  return id
+end
 local ports = manager.machine.ioport.ports
 -- (the keyboard's reads at $E0C000, which only kbd_get makes: the program waits for a key while they go on)
 local kbd_reads = 0
@@ -166,6 +183,25 @@ local function seq(list) -- run a list of task functions one after another
 end
 local function delay(n) local c = 0; return function() c = c + 1; return c >= n end end
 local function act(fn) return function() fn(); return true end end
+-- Point at a grid's cell ("ID [CELL]"), then press Return when key is set (gap frames after it). A screen that is
+-- being drawn has no grids yet, so it tries again each frame for ten seconds before it says there is no target.
+local function aimed(arg, key, gap)
+  local tries, inner = 0, nil
+  return function()
+    if inner then return inner() end
+    PNBANK = PNBANK or findpn()
+    if aim((PNBANK or 0) * 0x10000, arg) then
+      L(frame .. (key and " click " or " point ") .. arg)
+      if not key then return true end
+      local f = keyfield("ret")
+      inner = seq({ act(function() f:set_value(1) end), delay(4), act(function() f:clear_value() end), delay(gap) })
+      return inner()
+    end
+    tries = tries + 1
+    if tries > 600 then L(frame .. " NO TARGET " .. arg); return true end
+    return false
+  end
+end
 local function button(v) return act(function() if v then fb:set_value(1) else fb:clear_value() end end) end
 
 local function dump_ports()
@@ -205,23 +241,12 @@ sub = emu.add_machine_frame_notifier(function()
         task = function() n = n + 1; MX = MX - 8; MY = MY - 8; return n >= 160 end
       elseif cmd == "mdown" then fb:set_value(1); wait = 6
       elseif cmd == "mup" then fb:clear_value(); wait = 6
-      elseif cmd == "click" and rest:match("^%d+$") then
-        a = tonumber(rest)
-        PNBANK = PNBANK or findpn()
-        local base = (PNBANK or 0) * 0x10000
-        local n = space:read_u8(base + ADDR.t_n)
-        local found = nil
-        for k = 0, n - 1 do if space:read_u8(base + ADDR.t_id + k) == a then found = k end end
-        if found then
-          space:write_u8(base + ADDR.t_cur, found)
-          local f = keyfield("ret")
-          task = seq({ act(function() f:set_value(1) end), delay(4), act(function() f:clear_value() end), delay(10) })
-          L(frame .. " click " .. a)
-        else L(frame .. " NO TARGET " .. a) end
+      elseif cmd == "click" then
+        task = aimed(rest, true, 10)
       elseif cmd == "need" then
         -- ask the lab's orchestrator for steps (xchg/need), then run the lines of xchg/steps.txt next
         local asked = frame
-        local fo = io.open("/xchg/need", "w"); fo:write(rest); fo:close()
+        local fo = io.open("/xchg/need.tmp", "w"); fo:write(rest .. "\n"); fo:close(); os.rename("/xchg/need.tmp", "/xchg/need")
         task = function()
           local f = io.open("/xchg/steps.txt", "r")
           if f then
@@ -250,7 +275,7 @@ sub = emu.add_machine_frame_notifier(function()
           act(function() f2:clear_value() end), delay(3), act(function() f1:clear_value() end), delay(20) })
       elseif cmd == "caps" then
         -- (the IIgs types capitals with Shift)
-      elseif cmd == "click" or cmd == "dclick" then
+      elseif cmd == "mclick" or cmd == "dclick" then
         local l = {}
         if a then l[#l + 1] = start_move(a, b) end
         local n = (cmd == "dclick") and 2 or 1
@@ -341,20 +366,7 @@ sub = emu.add_machine_frame_notifier(function()
         f:close(); L(frame .. " dumppn " .. name)
       elseif cmd == "target" or cmd == "point" then
         -- make the target with this id current (as the arrow keys would); target also presses Return
-        PNBANK = PNBANK or findpn()
-        local base = (PNBANK or 0) * 0x10000
-        local id = tonumber(rest)
-        local n = space:read_u8(base + ADDR.t_n)
-        local found = nil
-        for k = 0, n - 1 do if space:read_u8(base + ADDR.t_id + k) == id then found = k end end
-        if found then
-          space:write_u8(base + ADDR.t_cur, found)
-          if cmd == "target" then
-            local f = keyfield("ret")
-            task = seq({ act(function() f:set_value(1) end), delay(4), act(function() f:clear_value() end), delay(8) })
-          end
-          L(frame .. " " .. cmd .. " " .. id)
-        else L(frame .. " NO TARGET " .. id) end
+        task = aimed(rest, cmd == "target", 8)
       elseif cmd == "joy" then
         local bits, n = rest:match("^(%d+)%s*(%d*)$")
         L(frame .. " joy " .. rest)
@@ -367,7 +379,13 @@ sub = emu.add_machine_frame_notifier(function()
         PNBANK = PNBANK or findpn()
         local base = (PNBANK or 0) * 0x10000
         local c, n = space:read_u8(base + ADDR.t_cur), space:read_u8(base + ADDR.t_n)
-        L(frame .. " where " .. (c < n and tostring(space:read_u8(base + ADDR.t_id + c)) or "none"))
+        local what = "none"
+        if c < n then
+          local rc = space:read_u8(base + ADDR.t_rc + c)
+          what = tostring(space:read_u8(base + ADDR.t_id + c))
+          if rc ~= 0x11 then what = what .. " " .. (space:read_u8(base + ADDR.t_r) * (rc >> 4) + space:read_u8(base + ADDR.t_c)) end
+        end
+        L(frame .. " where " .. what)
       elseif cmd == "exit" then L(frame .. " exit"); log:close(); manager.machine:exit()
       else L("unknown step " .. s) end
     end

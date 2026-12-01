@@ -1,0 +1,45 @@
+# Checkers' arrow keys on the IIe (run.sh): against the bot, the pointer starts on the first grid's first cell (the bottom row's
+# left dark square). `where` logs the grid and cell it is on: Up goes straight up the column to the next row of
+# dark squares that has a square there (two rows), Right runs along a row, and at the row's end it goes on
+# diagonally to the next row. Return picks up a man and a click on a square of the next row moves it.
+wait 120
+caps
+title 1800
+waittext ParlorNet: connect 1200
+hold cfg_tutor 1 30
+type P
+waittext Name: 900
+type new\r
+waittext want 300
+type gus\r
+waittext password 600
+type Swordfish 1997\r
+waittext again 600
+type Swordfish 1997\r
+wait 400
+click 200
+wait 200
+click 2
+wait 200
+key ret
+wait 200
+wait 1300
+snap ck_start
+where
+arrows U
+where
+arrows RRR
+where
+arrows R
+where
+snap ck_arrows_diagonal
+arrows L
+where
+point 5 0
+key ret
+wait 120
+snap ck_arrows_picked
+click 4 0
+wait 600
+snap ck_arrows_moved
+exit

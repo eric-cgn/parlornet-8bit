@@ -24,7 +24,7 @@ key ret
 wait 1200
 settle 600
 snap dhr_color
-point 5
+point 1 1
 arrows L
 wait 30
 settle 600
@@ -39,7 +39,7 @@ set :a2video:a2_video_config Monitor type 5
 wait 30
 settle 600
 snap dhr_green
-point 5
+point 1 1
 arrows L
 wait 30
 settle 600

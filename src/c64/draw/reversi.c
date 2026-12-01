@@ -87,9 +87,8 @@ static void rv_draw(void)
                 hg_y = y0 + y * 16 + 4;
                 hgr_char('1' + y);
             }
-            for (x = 0; x < size; ++x)
-                ui_target((x0 + x * 2) * 4 + 4, y0 + y * 16 + 8, 4, 8, y * 16 + x);
         }
+        ui_grid(x0 * 2, y0, 4, 16, size, size, G_BOARD);
     }
     sq[2] = 0;
     for (y = 0; y < size; ++y)

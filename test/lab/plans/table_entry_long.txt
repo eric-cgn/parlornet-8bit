@@ -87,8 +87,6 @@ click 0
 wait 200
 click 0
 wait 200
-click 0
-wait 200
 wait 1500
 snap tel_gridwords
 dumptext tel_gridwords

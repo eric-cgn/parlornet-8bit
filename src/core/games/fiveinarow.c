@@ -1,6 +1,6 @@
 /* ParlorNet: Five in a Row (docs/types/fiveinarow-1.md). The view lists each seat's stones (P lines) and the
    last one (L); every empty point is a legal move (flag nomoves), so a click on one sends it. Boards up to
-   15 by 15 are played here (the pointer has a target for every point, its id row * size + column); a larger
+   15 by 15 are played here (the pointer has a grid of every point, G_BOARD, the cell t_r * size + t_c); a larger
    one can be played on the web or by telnet. The machine draws the board (draw/fiveinarow.c, included below:
    fr_draw) from cell: seat 0 Black, seat 1 White, the last stone marked, the winning line, once there is one,
    marked too. */
@@ -10,6 +10,7 @@
 #include "game.h"
 
 #define MAXN 15
+#define G_BOARD 1                       /* the board's grid, size by size points */
 
 static unsigned char size = 15;
 static char cell[MAXN][MAXN];           /* 0 empty, 1 seat 0, 2 seat 1; | 4 the last stone, | 8 the win */
@@ -61,10 +62,10 @@ static void fr_line(void)
 
 static char pt[4];
 
-/* The point with this target id, as its name ("h8"), in pt; 1 when it is taken. */
-static unsigned char pt_of(unsigned char id)
+/* The point the pointer is on, as its name ("h8"), in pt; 1 when it is taken. */
+static unsigned char pt_of(void)
 {
-    unsigned char x = id % size, y = id / size;
+    unsigned char x = t_c, y = t_r;
     pt[0] = 'a' + x;
     strcpy(pt + 1, utoa10(y + 1));
     return cell[y][x] & 3;
@@ -76,7 +77,7 @@ static void fr_click(unsigned char id)
         g_message("It's not your turn.");
         return;
     }
-    if (pt_of(id)) {
+    if (pt_of()) {
         g_message("That point is taken.");
         return;
     }
@@ -87,11 +88,11 @@ static void fr_click(unsigned char id)
 static void fr_hover(unsigned char id)
 {
     static char b[42];
-    if (id == 255) {
+    if (id != G_BOARD) {
         g_message("Move to an empty point.");
         return;
     }
-    strcpy(b, pt_of(id) ? "That point is taken." : "Press " KEY_RET " to place a stone on ");
+    strcpy(b, pt_of() ? "That point is taken." : "Press " KEY_RET " to place a stone on ");
     if (b[0] == 'P') {
         strcat(b, pt);
         strcat(b, ".");

@@ -26,8 +26,16 @@ A2ROMS=~/roms test/lab/run.sh 16601 build/parlornet.dsk test/lab/plans/backgammo
   Return (`gsrun.lua` has the same step for the IIgs). `splash.txt` shows the title screen on a color
   monitor, and `splash_mono.txt` on a monochrome monitor, with `hold mono 1 900` keeping the program's
   mono setting on while it starts; in monochrome the title's blocks are white.
+- `click ID [CELL]` and `point ID [CELL]` name a grid by its id and a cell in it, counted row by row from 0. A
+  button is a grid of one cell, so `click 200` is enough for one. A board is a grid too: `click 1 19` clicks the
+  20th square of a board whose grid has the id 1 (Reversi, Five in a Row, Naval Combat and Grid Words boards
+  have), and `click 110 2` the third tile of Rummy Tile's first rack row. Each game's rules file says which ids its
+  grids have. The runners read the table of grids (`t_n`, `t_cur`, `t_c`, `t_r`, `t_rc`, `t_id`) from the program's
+  memory, and `where` logs the grid the pointer is on and its cell.
 - `lab/orch.py` answers a plan's `need` lines: it signs in as the player on a connection of its own,
-  reads the table's board and writes the clicks and keys of a legal move back to the runner.
+  reads the table's board and writes the clicks and keys of a legal move back to the runner. The runner writes
+  its request to a file with a newline at the end and renames it into place, and the orchestrator leaves a file
+  without the newline alone until the rest of it is there.
 - `lab/bridge.py` is the other end of the serial line: a plain relay to the parlor (port 16601) or a
   stand-in for a WiFi modem that answers AT commands and connects on ATDT (port 16600; `reversi.txt`
   dials it from the console, the `dial` plans with P). The stand-in also takes `+++` with a second's quiet
@@ -94,7 +102,8 @@ board on the left (`d01` on). The orchestrator's `bgsnapX` plays the first legal
 snapshots `X01` to `X30`. `plans/bg_bar.txt` plays until a checker is on the bar (`bgplay`, which hits),
 then until one of the player's is (`bgbarme`, which does not), and each time points at the bar from point
 7 with the up arrow: the pointer sits on the player's checkers on the bar, below the cube, with the home
-board on the right and on the left. `plans/fingers.txt` opens Five in
+board on the right and on the left. `plans/checkers_arrows.txt` moves the pointer about a Checkers board with the arrow keys and logs where it is with `where`: Up goes straight up the column to the next row that has a dark square there, Right runs along a row and at its end goes on diagonally to the next row. Return picks up a man, and a click on a square of the next row moves it. `plans/gs_checkers_arrows.txt` does the same on the IIgs and `vice/plans/checkers_arrows.txt` on the C64.
+`plans/fingers.txt` opens Five in
 a Row, Naval Combat and Grid Words and shows the pointer on the middle of a point or square, at the first one
 and one along and one down from it.
 
@@ -129,8 +138,8 @@ The machine has the Apple joystick in its game port (`-gameio joy`), and `mame/j
 runners. `joy BITS [N]` holds it for N frames as the VICE runner's `joy` does (1 up, 2 down, 4 left, 8 right,
 16 button 0, 32 button 1), with the stick all the way over, then lets go. `stick X Y` holds the stick
 anywhere (0 to 255 on each axis, 128 the middle), and `button B V` holds a button. `nostick 1` makes the port
-read as an empty one does, whose paddle timers never run out. `where` logs the id of the target the pointer
-is on, so the run's log shows where each push took it. `plans/joystick.txt` shows the setting (J, off at
+read as an empty one does, whose paddle timers never run out. `where` logs the id of the grid the pointer
+is on and its cell, so the run's log shows where each push took it. `plans/joystick.txt` shows the setting (J, off at
 first, then on) and the joystick in the lobby: a push right and left moves the pointer one place, a push held
 for a second and a half repeats, the stick within its middle does nothing, Open-Apple-D changes the display
 with the joystick on and gives no Return, and button 0 is Return. `plans/joystick_game.txt` chooses Reversi
@@ -282,8 +291,8 @@ GSROMS=~/roms GSHD=~/gs/marinetti.2mg PARLORNET=~/src/parlornet test/lab/gs.sh t
 ```
 
 - `mame/gsrun.lua` is the IIgs step runner. Besides the IIe runner's steps it drives the ADB mouse on the
-  desktop (`mto`, `click`, `dclick`, `drag`) and the ADB keys (`key cmd+q`), and finds the program's bank by
-  its first bytes, so that `click ID` can point at a target as the arrow keys would.
+  desktop (`mto`, `mclick`, `dclick`, `drag`) and the ADB keys (`key cmd+q`), and finds the program's bank by
+  its first bytes, so that `click ID [CELL]` can point at a grid's cell as the arrow keys would.
 - `plans/gs_reversi.txt` opens the program from the Finder, signs up, plays Reversi against the bot to the
   end, closes the connection and quits to the Finder. `plans/gs_splash.txt` shows the title screen with
   the display set to color, then to monochrome (where the IIgs shows the same title screen in black and
@@ -378,7 +387,7 @@ The plans in `vice/plans`:
 - `reversi.txt`: a game of Reversi against the bot, with moves by the cursor keys, the orchestrator and the joystick,
   and the board in monochrome.
 - `table_entry.txt`: the first view of each of the ten games, as `plans/table_entry.txt` does for the Apple II, by
-  the same target ids.
+  the same grids.
 - `cannonfire_incoming.txt` (`THINK=0.5,2` for `parlor.sh`): the bot's shot flying in after the player's, as
   `plans/cannonfire_incoming.txt` shows on the Apple II.
 - `cannonfire_path.txt`: the shell against its path. The player fires five shots, high and low, to the right

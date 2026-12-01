@@ -103,6 +103,12 @@ static unsigned char gmx(unsigned char g, unsigned char w)
 }
 
 /* Where point p is drawn: its group and whether it is in the top row. */
+#define QS 1                            /* a point's step to the next, in groups */
+static unsigned char qx(unsigned char h)   /* the group of the first point of half h, left to right */
+{
+    return left ? (h ? 8 : 1) : (h ? 7 : 0);
+}
+
 static unsigned char col_of(unsigned char p, unsigned char *top)
 {
     unsigned char d = view ? 25 - p : p, c;
@@ -187,8 +193,7 @@ static void label(unsigned char p, unsigned char hi)
     ui_ink(F_WHITE, F_BLACK);
 }
 
-/* The points' numbers above and below the board, each row in one go, and their targets: on the middle of
-   each point's 7 pixels, and only its own width. */
+/* The points' numbers above and below the board, each row in one go. */
 static void label_rows(void)
 {
     static char rows[2][29];
@@ -206,7 +211,6 @@ static void label_rows(void)
             tens = p >= 20 ? 2 : p >= 10;
             rows[t][2 * g] = tens ? '0' + tens : ' ';
             rows[t][2 * g + 1] = '0' + p - (tens == 2 ? 20 : tens ? 10 : 0);
-            ui_target(7 * g + 3, t ? TOP + 30 : BOT - 30, 3, 30, p);
         }
     }
     ui_textn(0, GAME_TOP, rows[1], 28);
@@ -430,18 +434,16 @@ static void play_step(unsigned char k)
     MARK(1);
 }
 
-/* A panel button: its words at column x, line y, and target id on their middle, as ui_button puts a
-   button's target, since the words change with the turn. With no words the target is out of use. */
+/* A panel button: its words at column x, line y, and the width of its grid of one cell, which follows the words
+   since they change with the turn. With no words the grid is out of use. */
 static void button(unsigned char x, unsigned char y, const char *s, unsigned char id)
 {
-    unsigned char i = ui_find(id), hw = 0;
-    if (*s) {
+    unsigned char i = ui_find(id);
+    if (*s)
         ui_button_draw(x, y, s);
-        hw = (unsigned char)((strlen(s) + 2) * 7) >> 2;
-    }
     if (i < t_n) {
-        t_x[i] = (unsigned char)((x * 7) >> 1) + hw;
-        t_hw[i] = hw;
+        t_w[i] = (strlen(s) + 2) * 2;
+        ui_cols(i, *s ? 1 : 0);
     }
 }
 
@@ -500,10 +502,12 @@ static void bg_draw(void)
         go(0, MID, 14, 97 - MID + 1);
         label_rows();
         /* the bar: on my checkers there, below the cube in the middle */
-        ui_target(7 * gmx(G_BAR, 1) + 3, 104, 3, 12, ID_BAR);
-        ui_target(7 * gmx(G_TRAY, 1) + 3, 90, 3, 60, ID_OFF);
-        ui_target(30 * 7 / 2, 70, 0, 5, ID_A);     /* (put on their words by button) */
-        ui_target(30 * 7 / 2, 90, 0, 5, ID_B);
+        for (p = 0; p < 4; ++p)        /* the points: the half with the lowest numbers first, the bottom row first */
+            ui_grid(qx(left ^ (p >> 1)) * 4, p & 1 ? TOP : BOT - 60, 4, 60, 6, 1, (p & 1) << 1 | (left ^ (p >> 1)));
+        ui_target(gmx(G_BAR, 1) * 4, 92, 4, 24, ID_BAR);
+        ui_target(gmx(G_TRAY, 1) * 4, 30, 4, 120, ID_OFF);
+        ui_grid(60, 65, 2, 11, 0, 1, ID_A);     /* (put on their words by button) */
+        ui_grid(60, 85, 2, 11, 0, 1, ID_B);
     }
     if (g_full)
         nq = 0;

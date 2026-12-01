@@ -3,7 +3,6 @@
 #define MACHDEFS_H
 
 #define MACHINE_SERIAL 1                /* the user port or a SwiftLink: the console and the dialer */
-#define NET_ASM 1                       /* net.c's string work is in assembly (src/common/6502/lines.inc) */
 #define MACHINE_GRBSS                   /* frame.c's buffers in the text screen while the bitmap shows */
 #define RBUF 1024                       /* the reply buffer (net.h), from $0800 */
 
@@ -44,8 +43,5 @@
 #define STATUS_Y 184
 #define BUTTON_Y 192
 
-/* The middle of a screen line (320 pixels) as a target's x (pixel x / 2), for a target as wide as the
-   screen (the lobby's rows). */
-#define MID_X2 80
 
 #endif

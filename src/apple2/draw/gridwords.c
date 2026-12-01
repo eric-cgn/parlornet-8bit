@@ -274,15 +274,13 @@ static void draw_panel(void)
 
 static void gw_draw(void)
 {
-    unsigned char x, y, c, i;
+    unsigned char x, y, c;
     if (g_full) {
         memset(shown, 0xFF, sizeof shown);
         memset(shown_rack, 0xFF, sizeof shown_rack);
-        for (y = 0; y < N; ++y)
-            for (x = 0; x < N; ++x)
-                ui_target(((X0 + 2 * x) * 7 + 7) / 2, Y0 + 10 * y + 4, 3, 5, y * N + x);
-        for (i = 0; i < 7; ++i)
-            ui_target((RACK_PX + RACK_W * i + RACK_W / 2) / 2, RACK_Y + 5, 2, 5, ID_RACK + i);
+        ui_grid(X0 * 2, Y0 - 1, 4, 10, N, N, G_BOARD);
+        /* (the tiles are 10 pixels apart, the cells 10.5: the last is 3 pixels out) */
+        ui_grid(RACK_PX * 2 / 7, RACK_Y, 3, 10, 7, 1, G_RACK);
         ui_button(30, 103, "Play", ID_PLAY);
         ui_button(30, 114, "Pass", ID_PASS);
         ui_button(30, 125, "Exchange", ID_SWAP);
@@ -295,7 +293,6 @@ static void gw_draw(void)
             c = want(x, y);
             if (c != shown[y][x])
                 draw_square(x, y, c);
-            t_hw[y * N + x] = 3;
         }
     draw_panel();
 }

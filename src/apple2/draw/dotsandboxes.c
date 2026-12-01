@@ -124,10 +124,11 @@ static void db_draw(void)
         memset(svl, '.', sizeof svl);
         memset(sbx, '.', sizeof sbx);
         for (j = 0; j <= bh; ++j)
-            for (i = 0; i <= bw; ++i) {
+            for (i = 0; i <= bw; ++i)
                 dot(i, j);
-                ui_target((dpx(i) + 1) / 2, dpy(j) + 1, sx * 7 / 4, sy / 2, j * (bw + 1) + i);
-            }
+        /* each dot's cell is as wide and tall as the spacing, with the dot in its middle (the first starts left
+           of the screen's edge, where a position wraps round) */
+        ui_grid(DX * 2 - sx, dpy(0) + 1 - sy / 2, sx * 2, sy, bw + 1, bh + 1, G_DOTS);
     }
     sel_frame();
     for (j = 0; j <= bh; ++j)

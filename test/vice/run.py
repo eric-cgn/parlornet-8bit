@@ -14,8 +14,10 @@ VICE's binary monitor (127.0.0.1:6502), as test/mame/run.lua does in MAME. Runs 
                      ("3down")
   oa C               the Commodore key and C (as Open-Apple and C on the Apple II)
   arrows UDLR...     the cursor keys, one after another
-  click ID           point at the target with this id (as the cursor keys would) and press Return
-  point ID           make the target with this id the current one, without a key
+  where              log the id of the grid the pointer is on and its cell, as run.lua does
+  click ID [CELL]    point at the cell CELL (row by row, 0 for the first or for a button) of the grid with this
+                     id (as the cursor keys would) and press Return
+  point ID [CELL]    make that cell the current one, without a key
   joy BITS [N]       the joystick in port 2 held (bits: 1 up, 2 down, 4 left, 8 right, 16 fire) for N frames
                      (default 10), then let go
   press CHORD...     real key presses on VICE's window: each chord is X key names joined by + (Shift_L+a,
@@ -356,20 +358,40 @@ def run():
                 push_key({"U": 11, "D": 10, "L": 8, "R": 21}[c])
                 wait(8)
         elif cmd in ("click", "point"):
-            ident = int(rest)
-            n = mon.get(ADDR["t_n"], 1)[0]
-            ids = mon.get(ADDR["t_id"], max(n, 1))
-            found = [k for k in range(n) if ids[k] == ident]
+            # the grid with this id and a cell of it (row by row, 0 if none given)
+            ident, cell = (int(x) for x in (rest.split() + ["0"])[:2])
+            for _ in range(60):      # (a screen that is being drawn has no grids yet: ten seconds to try)
+                n = mon.get(ADDR["t_n"], 1)[0]
+                ids = mon.get(ADDR["t_id"], max(n, 1))
+                found = [k for k in range(n) if ids[k] == ident]
+                if found:
+                    break
+                mon.resume()
+                wait(10)
             if found:
+                cols = (mon.get(ADDR["t_rc"] + found[0], 1)[0] >> 4) or 1
                 mon.put(ADDR["t_cur"], [found[0]])
+                mon.put(ADDR["t_c"], [cell % cols])
+                mon.put(ADDR["t_r"], [cell // cols])
                 mon.resume()
                 if cmd == "click":
                     push_key(13)
-                    note("click %d" % ident)
+                    note("click %s" % rest)
                     wait(10)
             else:
                 mon.resume()
-                note("NO TARGET %d" % ident)
+                note("NO TARGET %s" % rest)
+        elif cmd == "where":
+            # the grid the pointer is on and, for a grid of more than one cell, its cell
+            c, n = mon.get(ADDR["t_cur"], 1)[0], mon.get(ADDR["t_n"], 1)[0]
+            what = "none"
+            if c < n:
+                rc = mon.get(ADDR["t_rc"] + c, 1)[0]
+                what = str(mon.get(ADDR["t_id"] + c, 1)[0])
+                if rc != 0x11:
+                    what += " %d" % (mon.get(ADDR["t_r"], 1)[0] * (rc >> 4) + mon.get(ADDR["t_c"], 1)[0])
+            mon.resume()
+            note("where " + what)
         elif cmd == "joy":
             parts = rest.split()
             mon.joy(1, 0x1F & ~int(parts[0]))     # (VICE numbers the C64's port 2 as 1; lines low when on)
@@ -438,7 +460,8 @@ def run():
         elif cmd == "need":
             need = os.path.join(XCHG, "need")
             got = os.path.join(XCHG, "steps.txt")
-            open(need, "w").write(rest)
+            open(need + ".tmp", "w").write(rest + "\n")
+            os.rename(need + ".tmp", need)
             end = time.time() + 60
             while not os.path.exists(got) and time.time() < end:
                 wait(10)

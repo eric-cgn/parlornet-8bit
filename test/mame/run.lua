@@ -19,7 +19,11 @@
 --   stick [X Y]        the stick held at X and Y (0 to 255, 128 the middle) until the next stick step; a
 --                      stick step with no numbers lets it go back to the middle
 --   button B V         joystick button B (0 or 1) down (V 1) or up (V 0) until the next button step for it
---   where              log the id of the target the pointer is on ("where 3", or "where none")
+--   click ID [CELL]    point at the grid with this id, at the cell CELL of it (row by row, 0 for the first, or when
+--                      the grid is a button), as the arrow keys would, and press Return
+--   point ID [CELL]    the same without the key (an arrow key then moves on from it)
+--   where              log the id of the grid the pointer is on and, for a grid of more than one cell, the cell
+--                      ("where 3", "where 1 19", or "where none")
 --   nostick V          V 1: the game port reads as a real one does with no joystick in it, its timers never
 --                      running out; V 0: the joystick again
 --   poke HEX V ...     write the bytes V (negative ones as their two's complement) from address HEX on; at
@@ -41,6 +45,23 @@ if af then
     if name then ADDR[name] = tonumber(hex, 16) end
   end
   af:close()
+end
+-- Make the cell of a grid current: "ID [CELL]", the grid's id and the cell (row by row, 0 if none). Writes the
+-- program's t_cur, t_c and t_r. Returns the id, or nil when no grid has it.
+function aim(arg)
+  local id, cell = arg:match("^(%d+)%s*(%d*)$")
+  id = tonumber(id); cell = tonumber(cell) or 0
+  local space = manager.machine.devices[":maincpu"].spaces["program"]
+  local n = space:read_u8(ADDR.t_n)
+  local found = nil
+  for k = 0, n - 1 do if space:read_u8(ADDR.t_id + k) == id then found = k end end
+  if not found then return nil end
+  local cols = space:read_u8(ADDR.t_rc + found) >> 4
+  if cols == 0 then cols = 1 end
+  space:write_u8(ADDR.t_cur, found)
+  space:write_u8(ADDR.t_c, cell % cols)
+  space:write_u8(ADDR.t_r, cell // cols)
+  return id
 end
 local steps = {}
 for line in io.lines("/scripts/plan.txt") do
@@ -150,7 +171,7 @@ sub = emu.add_machine_frame_notifier(function()
   elseif cmd == "need" then
     -- ask the lab's orchestrator for steps: write /xchg/need, wait for /xchg/steps.txt, run its lines next
     if not need_asked then
-      local f = io.open("/xchg/need", "w"); f:write(rest); f:close(); need_asked = frame
+      local f = io.open("/xchg/need.tmp", "w"); f:write(rest .. "\n"); f:close(); os.rename("/xchg/need.tmp", "/xchg/need"); need_asked = frame
     end
     local f = io.open("/xchg/steps.txt", "r")
     if f then
@@ -164,25 +185,28 @@ sub = emu.add_machine_frame_notifier(function()
       log:write(frame .. " TIMEOUT need " .. rest .. "\n"); need_asked = nil; i = i + 1
     end
   elseif cmd == "click" then
-    -- point at the target whose id is given (as the arrow keys would) and press Return
-    local id = tonumber(rest)
-    local n = space:read_u8(ADDR.t_n)
-    local found = nil
-    for k = 0, n - 1 do if space:read_u8(ADDR.t_id + k) == id then found = k end end
-    if found then
-      space:write_u8(ADDR.t_cur, found)
+    -- point at the grid whose id is given, at its cell (as the arrow keys would) and press Return
+    -- (a screen that is being drawn has no grids yet: it tries again for ten seconds)
+    if aim(rest) then
       manager.machine.natkeyboard:post("\r")
-      log:write(frame .. " click " .. id .. "\n")
+      log:write(frame .. " click " .. rest .. "\n")
+      aim_tries = 0; waiting = 10; i = i + 1
     else
-      log:write(frame .. " NO TARGET " .. id .. "\n")
+      aim_tries = (aim_tries or 0) + 1
+      if aim_tries > 600 then
+        local ids = {}
+        for k = 0, space:read_u8(ADDR.t_n) - 1 do ids[#ids + 1] = space:read_u8(ADDR.t_id + k) end
+        log:write(frame .. " NO TARGET " .. rest .. " (the grids' ids: " .. table.concat(ids, " ") .. ")\n")
+        aim_tries = 0; waiting = 10; i = i + 1
+      end
     end
-    waiting = 10; i = i + 1
   elseif cmd == "point" then
-    -- make the target with this id the current one, without a key (an arrow key then moves on from it)
-    local id = tonumber(rest)
-    local n = space:read_u8(ADDR.t_n)
-    for k = 0, n - 1 do if space:read_u8(ADDR.t_id + k) == id then space:write_u8(ADDR.t_cur, k) end end
-    i = i + 1
+    -- make the cell the current one, without a key (an arrow key then moves on from it)
+    aim_tries = (aim_tries or 0) + 1
+    if aim(rest) or aim_tries > 600 then
+      if aim_tries > 600 then log:write(frame .. " NO TARGET " .. rest .. "\n") end
+      aim_tries = 0; i = i + 1
+    end
   elseif cmd == "arrows" then
     -- e.g. "RRRDD": each arrow key pressed for 4 frames, 12 frames apart
     local map = {R = {":X7", "→"}, L = {":X7", "←"}, D = {":X7", "↓"}, U = {":X6", "↑"}}
@@ -258,7 +282,13 @@ sub = emu.add_machine_frame_notifier(function()
   elseif cmd == "where" then
     local c = space:read_u8(ADDR.t_cur)
     local n = space:read_u8(ADDR.t_n)
-    log:write(frame .. " where " .. (c < n and tostring(space:read_u8(ADDR.t_id + c)) or "none") .. "\n")
+    local what = "none"
+    if c < n then
+      local rc = space:read_u8(ADDR.t_rc + c)
+      what = tostring(space:read_u8(ADDR.t_id + c))
+      if rc ~= 0x11 then what = what .. " " .. (space:read_u8(ADDR.t_r) * (rc >> 4) + space:read_u8(ADDR.t_c)) end
+    end
+    log:write(frame .. " where " .. what .. "\n")
     i = i + 1
   elseif cmd == "stick" then
     local x, y = rest:match("^(%d+)%s+(%d+)$")

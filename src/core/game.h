@@ -11,13 +11,13 @@ struct game {
                                            (net.h), as it comes: what the game keeps it copies, since the line is
                                            gone when the next one comes */
     void (*draw)(void);                 /* draw the table; everything when g_full */
-    void (*click)(unsigned char id);    /* a target of the game's was clicked */
+    void (*click)(unsigned char id);    /* a grid of the game's was clicked (its id; the cell is in t_c and t_r) */
     unsigned char (*key)(unsigned char k);  /* a key; 1 if the game took it */
     unsigned char no_m;                 /* 1: the board is asked for without its M lines (too many) */
     void (*event)(void);                /* an EVENT line of one of the game's kinds (below), in w[] (w[3] its
                                            kind), before the board that follows it is drawn; or 0 */
-    /* The pointer rests on a target (255: none) on the player's turn: the second sentence of the sentence
-       line, what Return does there and the shortcuts that apply, with g_message; or 0. */
+    /* The pointer rests on a grid (255: none; the cell is in t_c and t_r) on the player's turn: the second
+       sentence of the sentence line, what Return does there and the shortcuts that apply, with g_message; or 0. */
     void (*hover)(unsigned char id);
     /* An offer waiting for the player's answer (a double, a draw offer, an offer to resign), or 0. With 0,
        whether one waits: its dialog's words in dlg_words (frame.h) and the dialog's flags (D_OFFER, and
@@ -51,16 +51,20 @@ extern char g_rules[13];
 extern int g_score[8];                  /* T lines */
 extern unsigned char g_bot;             /* bit per seat held by the bot */
 
-/* Moves from the board's M lines, each a string (a move's words with spaces between). */
+/* Moves from the board's M lines, each a string as the parlor sent it: the tokens of a move with a TAB between
+   them, as g_move takes one. m_has compares a whole move. */
 #define MAXM 64
 extern unsigned char m_n;
 extern char *m_tok[MAXM];
 unsigned char __fastcall__ m_has(const char *tok);
 
-/* Play: send MOVE with these tokens (words with spaces between; and so on); the events and the board that
-   follow come with the reply. 1 if accepted. */
-unsigned char __fastcall__ g_move(const char *tokens);
-unsigned char __fastcall__ g_chk(const char *tokens);   /* CHECK; the reply's OK text in g_chkinfo */
+/* Play: send MOVE with a move. The events and the board that follow come with the reply, and the result is 1
+   if the parlor accepted the move. A move is one string with a TAB between its tokens, which is how the request
+   has them as fields: "e6" is one token and "FIRE\t45\t70" is three. The game that builds the move puts the TABs
+   in. The request takes the string as it is and changes nothing in it, so a token must not hold a TAB, and only
+   text the program made itself goes into a move, never text the player typed. */
+unsigned char __fastcall__ g_move(const char *move);
+unsigned char __fastcall__ g_chk(const char *move);     /* CHECK a move built the same way; the OK text in g_chkinfo */
 extern char g_chkinfo[42];
 unsigned char g_end(void);
 unsigned char g_undo(void);

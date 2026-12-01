@@ -3,7 +3,6 @@
 #ifndef MACHDEFS_H
 #define MACHDEFS_H
 
-#define NET_ASM 1                       /* net.c's string work is in assembly (src/common/6502/lines.inc) */
 
 #ifdef IIGS
 #define MACHINE_SERIAL 0                /* Marinetti only: no console, no dialer */
@@ -55,8 +54,5 @@
 #define STATUS_Y 176
 #define BUTTON_Y 184
 
-/* The middle of a screen line (280 pixels) as a target's x (pixel x / 2), for a target as wide as the
-   screen (the lobby's rows). */
-#define MID_X2 70
 
 #endif

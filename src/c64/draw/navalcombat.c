@@ -60,6 +60,22 @@ static void square(char c, unsigned char large)
     hgr_blit();
 }
 
+/* A button of the placing phase: drawn, with its grid made or put back in use while on, and its grid out of
+   use while off (a hidden button is not a target). */
+static void button(unsigned char x, unsigned char y, const char *s, unsigned char id, unsigned char on)
+{
+    unsigned char i = ui_find(id);
+    if (!on) {
+        if (i != 255)
+            ui_cols(i, 0);
+    } else if (i == 255)
+        ui_button(x, y, s, id);
+    else {
+        ui_button_draw(x, y, s);
+        ui_cols(i, 1);
+    }
+}
+
 static void buttons(void)
 {
     char want = placing() && !ready[me()] && g_seat >= 0 ? 'p' : 'n';
@@ -67,12 +83,10 @@ static void buttons(void)
         return;
     shown_btn[0] = want;
     ui_rect(SX, PY + 32, 14, 32, F_BLACK);
-    if (want == 'p') {
-        ui_button_draw(SX, PY + 32, "Random");
-        ui_button_draw(SX, PY + 48, "Undo");
-        ui_button_draw(SX + 7, PY + 48, "Reset");
-        ui_button_draw(SX, PY + 64 - 8, "Ready");
-    }
+    button(SX, PY + 32, "Random", ID_RANDOM, want == 'p');
+    button(SX, PY + 48, "Undo", ID_UNDO, want == 'p');
+    button(SX + 7, PY + 48, "Reset", ID_CLEAR, want == 'p');
+    button(SX, PY + 64 - 8, "Ready", ID_READY, want == 'p');
 }
 
 static void nc_draw(void)
@@ -98,15 +112,8 @@ static void nc_draw(void)
         for (y = 0; y < 10; ++y)
             ui_textn(0, Y0 + y * 16 + 4, utoa10(y + 1), 2);
         ui_textn(SX, SY - 16, mode ? "Your waters" : "", 14);
-        if (g_full) {
-            for (y = 0; y < 10; ++y)
-                for (x = 0; x < 10; ++x)
-                    ui_target((X0 + 2 * x) * 4 + 4, Y0 + y * 16 + 8, 4, 8, y * 10 + x);
-            ui_target(SX * 4 + 16, PY + 36, 16, 4, ID_RANDOM);
-            ui_target(SX * 4 + 12, PY + 52, 12, 4, ID_UNDO);
-            ui_target((SX + 7) * 4 + 14, PY + 52, 14, 4, ID_CLEAR);
-            ui_target(SX * 4 + 14, PY + 60, 14, 4, ID_READY);
-        }
+        if (g_full)
+            ui_grid(X0 * 2, Y0, 4, 16, 10, 10, G_BOARD);
     }
     /* the large grid: my waters while placing, the other's while shooting */
     for (y = 0; y < 10; ++y)
@@ -154,6 +161,10 @@ static void nc_draw(void)
             strcat(b, " shots left");
         }
         ui_textn(SX, PY + 16, b, 14);
+        button(0, 0, "", ID_RANDOM, 0);          /* (no buttons while shooting) */
+        button(0, 0, "", ID_UNDO, 0);
+        button(0, 0, "", ID_CLEAR, 0);
+        button(0, 0, "", ID_READY, 0);
     } else {
         b[0] = 0;
         if (nextlen) {

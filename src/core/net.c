@@ -261,7 +261,6 @@ void __fastcall__ q_req(unsigned char rq)
     q_kind = rq;
 }
 
-#ifndef NET_ASM
 /* Adds s to q as it is typed: a TAB in it becomes four spaces, so that it cannot cut the field. */
 void __fastcall__ q_cat(const char *s)
 {
@@ -293,24 +292,21 @@ void __fastcall__ q_add(const char *s)
     q_cat(s);
 }
 
-#endif
-
 void __fastcall__ q_num(unsigned int n)
 {
     q_add(utoa10(n));
 }
 
-#ifndef NET_ASM
-/* The words of a move, each a field of its own: a TAB, then s with each space made a TAB. */
-void __fastcall__ q_words(const char *s)
+/* A move's fields as the wire has them: a TAB, then s exactly as it is. A TAB in s stays a TAB, since the
+   caller put it there between two fields (net.h). */
+void __fastcall__ q_fields(const char *s)
 {
     static unsigned char n;
-    static char c;
     n = strlen(q);
     if (n < LINE_MAX)
         q[n++] = 9;
-    while ((c = *s++) != 0 && n < LINE_MAX)
-        q[n++] = c == ' ' ? 9 : c;
+    while (*s && n < LINE_MAX)
+        q[n++] = *s++;
     q[n] = 0;
 }
 
@@ -341,8 +337,6 @@ unsigned char __fastcall__ rp_find(const char *s)
     return 255;
 }
 
-#endif
-
 unsigned char __fastcall__ is_rp(const char *s, unsigned char rp)
 {
     return rp_find(s) == rp;
@@ -360,7 +354,6 @@ char *__fastcall__ utoa10(unsigned int n)
     return b + i;
 }
 
-#ifndef NET_ASM
 /* The fields of a line, cut at each TAB in place: an empty one stays, as the empty field it is. */
 unsigned char __fastcall__ words(char *s)
 {
@@ -375,8 +368,6 @@ unsigned char __fastcall__ words(char *s)
         *s++ = 0;
     }
 }
-
-#endif
 
 unsigned char __fastcall__ is(const char *word, const char *s)
 {
@@ -407,7 +398,6 @@ unsigned char __fastcall__ err_is(const char *f, const char *code)
     return f[5] == 9 && strncmp(f + 6, code, strlen(code)) == 0;
 }
 
-#ifndef NET_ASM
 /* "ERROR code [text]" -> the text, after the "wait=N " it may start with, or the code when there is no text. */
 char *__fastcall__ err_text(char *f)
 {
@@ -424,4 +414,3 @@ char *__fastcall__ err_text(char *f)
     }
     return *t ? t : code;
 }
-#endif

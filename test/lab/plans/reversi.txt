@@ -21,9 +21,10 @@ waittext again 600
 type Swordfish 1997\r
 wait 400
 snap lobby
-key ret
+click 200
 wait 200
 snap newgame
+arrows DDDDDDDD
 key ret
 wait 200
 snap whom

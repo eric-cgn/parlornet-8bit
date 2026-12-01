@@ -1,7 +1,7 @@
 /* ParlorNet: Dots and Boxes (docs/types/dotsandboxes-1.md), 2 to 4 players, on any board the parlor offers up
    to 13 by 11 boxes. The view gives the lines across (HL), the lines down (VL) and the boxes taken (BX). A
-   line is drawn by clicking a dot, then the dot next to it; the pointer moves from dot to dot, each a
-   target, its id row * (bw + 1) + column. The machine draws the board (draw/dotsandboxes.c, included
+   line is drawn by clicking a dot, then the dot next to it; the pointer moves from dot to dot, all of them
+   one grid, G_DOTS, the cell t_r * (bw + 1) + t_c. The machine draws the board (draw/dotsandboxes.c, included
    below: db_draw, and sel_frame, which shows the chosen dot, seld, or takes it away), a box taken in its
    player's letter (A to D). */
 #include <string.h>
@@ -9,6 +9,7 @@
 #include "net.h"
 #include "game.h"
 
+#define G_DOTS 1                        /* the dots' grid, bw + 1 columns by bh + 1 rows */
 #define MW 13                           /* the largest board, in boxes */
 #define MH 11
 
@@ -60,10 +61,11 @@ static void db_line(void)
 /* The machine's drawing: db_draw and sel_frame. */
 #include "draw/dotsandboxes.c"
 
-static void db_click(unsigned char id)
+static void db_click(unsigned char g)
 {
     static char tok[8];
-    unsigned char i, j, i2, j2, open;
+    unsigned char i, j, i2, j2, open, id = t_r * (bw + 1) + t_c;
+    (void)g;
     if (!g_myturn) {
         g_message("It's not your turn.");
         return;
@@ -127,11 +129,11 @@ static void dot_name(char *b, unsigned char id)
 }
 
 /* What Return does on the dot under the pointer: pick it, or draw the line to it from the dot picked. */
-static void db_hover(unsigned char id)
+static void db_hover(unsigned char g)
 {
     static char b[42], d[4];
-    unsigned char a, c;
-    if (id == 255) {
+    unsigned char a, c, id = t_r * (bw + 1) + t_c;
+    if (g != G_DOTS) {
         g_message("Move to a dot.");
         return;
     }

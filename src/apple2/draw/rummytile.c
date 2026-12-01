@@ -100,36 +100,36 @@ static void info(void)
 
 static void rt_draw(void)
 {
-    unsigned char r, i;
+    unsigned char r;
     if (g_full) {
         for (r = 0; r < ROWS; ++r)
-            for (i = 0; i < SETMAX; ++i)
-                ui_target((1 + 3 * i) * 7 / 2 + 5, TY + r * RH + 4, 5, 5, r * SETMAX + i);
-        for (i = 0; i < MAXR; ++i)
-            ui_target((i % 13) * 21 / 2 + 5, RY + (i / 13) * RH + 4, 5, 5, ID_RACK + i);
+            ui_grid(2, TY + r * RH - 1, 6, RH, SETMAX, 1, r);
+        for (r = 0; r < 3; ++r)
+            ui_grid(0, RY + r * RH - 1, 6, RH, 13, 1, ID_RACK + r);
         ui_button(0, BTY, "End", ID_DONE);
         ui_button(6, BTY, "Undo", ID_UNDO);
         ui_button(12, BTY, "Reset", ID_RESET);
         ui_button(19, BTY, "New", ID_NEW);
         ui_button(24, BTY, "Split", ID_SPLIT);
-        ui_target(36 * 7 / 2 + 2, BTY + 4, 4, 4, ID_UP);
-        ui_target(38 * 7 / 2 + 2, BTY + 4, 4, 4, ID_DOWN);
+        ui_target(71, BTY, 4, 8, ID_UP);
+        ui_target(75, BTY, 4, 8, ID_DOWN);
     }
     if (top && top >= nsets)
         top = nsets > ROWS ? nsets - ROWS : 0;
-    /* the targets of empty places are out of use */
+    /* a row of places has a cell for each tile of its set (one for the first place of an empty set), a row of the
+       rack one for each tile there, and none when it is empty */
     for (r = 0; r < ROWS; ++r)
-        for (i = 0; i < SETMAX; ++i)
-            t_hw[r * SETMAX + i] = top + r < nsets && (i < set_n[top + r] || i == 0) ? 5 : 0;
-    for (i = 0; i < MAXR; ++i)
-        t_hw[ROWS * SETMAX + i] = i < nrack ? 5 : 0;
+        ui_cols(r, top + r < nsets ? (set_n[top + r] ? set_n[top + r] : 1) : 0);
+    for (r = 0; r < 3; ++r)
+        ui_cols(ROWS + r, nrack > r * 13 ? (nrack - r * 13 > 13 ? 13 : nrack - r * 13) : 0);
     draw_table();
     draw_rack();
     hg_x = 35;
     hg_y = BTY;
     hgr_text(nsets > ROWS ? " ^ v" : "    ");
     /* ^ and v, the last two targets, are out of use while they are not shown */
-    t_hw[ROWS * SETMAX + MAXR + 5] = t_hw[ROWS * SETMAX + MAXR + 6] = nsets > ROWS ? 4 : 0;
+    ui_cols(ROWS + 3 + 5, nsets > ROWS);
+    ui_cols(ROWS + 3 + 6, nsets > ROWS);
     info();
 }
 

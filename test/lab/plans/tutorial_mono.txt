@@ -72,7 +72,7 @@ settle
 snap tm_16
 key esc
 settle
-click 5
+click 0 5
 settle
 snap tm_17
 key esc

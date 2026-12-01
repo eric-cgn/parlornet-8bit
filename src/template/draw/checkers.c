@@ -3,8 +3,8 @@
      ck_draw(void)
      redraw(void)
    and draw, in the game's area (GAME_TOP to MSG_Y): each dark square as sq_want says, round pieces, kings
-   marked; the dark squares targets 1 to 32, the buttons ID_A and ID_B. The rules file's first comment is the
-   contract; src/c64/draw/checkers.c is a finished one. */
+   marked. The dark squares are eight grids of four cells, one for each row on the screen, with the row (0 at the
+   top) as the id, and the buttons are ID_A and ID_B. The rules file's first comment is the contract, and src/c64/draw/checkers.c is a finished one. */
 
 static void ck_draw(void)
 {

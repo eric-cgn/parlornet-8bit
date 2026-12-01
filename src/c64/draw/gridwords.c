@@ -181,15 +181,12 @@ static void draw_panel(void)
 
 static void gw_draw(void)
 {
-    unsigned char x, y, c, i;
+    unsigned char x, y, c;
     if (g_full) {
         memset(shown, 0xFF, sizeof shown);
         memset(shown_rack, 0xFF, sizeof shown_rack);
-        for (y = 0; y < N; ++y)
-            for (x = 0; x < N; ++x)
-                ui_target((X0 + x) * 4 + 2, Y0 + 8 * y + 4, 2, 4, y * N + x);
-        for (i = 0; i < 7; ++i)
-            ui_target((RACK_X + 2 * i) * 4 + 2, RACK_Y + 4, 4, 4, ID_RACK + i);
+        ui_grid(X0 * 2, Y0, 2, 8, N, N, G_BOARD);
+        ui_grid(RACK_X * 2, RACK_Y, 4, 8, 7, 1, G_RACK);
         ui_button(PX, 120, "Play", ID_PLAY);
         ui_button(PX + 7, 120, "Pass", ID_PASS);
         ui_button(PX, 136, "Exchange", ID_SWAP);
@@ -201,7 +198,6 @@ static void gw_draw(void)
             c = want(x, y);
             if (c != shown[y][x])
                 draw_square(x, y, c);
-            t_hw[y * N + x] = 2;
         }
     draw_panel();
 }

@@ -67,7 +67,7 @@ static unsigned char clk_seat, have_clk;
 static unsigned long clk_secs;
 static unsigned int clk_at;
 static char gtype[16];
-static unsigned char hover_at = 255;
+static unsigned int hover_at = 0xFFFF;
 static unsigned char g_ovl;             /* the game's overlay, which is its help's number too */
 static unsigned char fresh;             /* a view has come since the offers were looked at */
 static unsigned char offer_away;        /* an offer's dialog was put away unanswered (Esc) */
@@ -233,10 +233,7 @@ static void body_line(void)
         n = strlen(l + 2);
         if (m_n < MAXM && mused + n + 1 <= sizeof mbuf) {
             m_tok[m_n++] = mbuf + mused;
-            strcpy(mbuf + mused, l + 2);
-            for (l = mbuf + mused; *l; ++l)     /* (a move's words with spaces, as the games write them) */
-                if (*l == 9)
-                    *l = ' ';
+            strcpy(mbuf + mused, l + 2);        /* (as it came: the tokens of a move apart by a TAB) */
             mused += n + 1;
         }
         return;
@@ -420,7 +417,7 @@ static void frame_lit(void)
 
 static void draw_all(void)
 {
-    unsigned char keep = t_cur < t_n ? t_id[t_cur] : 255;
+    unsigned char keep = t_cur < t_n ? t_id[t_cur] : 255, kc = t_c, kr = t_r, e;
     ui_cls();
     g_title();
     g_full = 1;
@@ -431,11 +428,11 @@ static void draw_all(void)
     g_full = 0;
     frame_buttons();
     show_status();
-    if (keep != 255 && ui_find(keep) != 255)
-        ui_point(ui_find(keep));
+    if (keep != 255 && (e = ui_find(keep)) != 255)
+        ui_point_cell(e, kc, kr);
     else
         ui_point(0);
-    hover_at = t_cur;
+    hover_at = UI_AT();
     if (chat_on)
         chat_show();
     else
@@ -699,7 +696,7 @@ static void refresh(void)
     poll_events();
 }
 
-static unsigned char send_move(unsigned char rq, const char *tokens)
+static unsigned char send_move(unsigned char rq, const char *move)
 {
     static unsigned char k, was, wasover;
     q_req(rq);
@@ -709,11 +706,11 @@ static unsigned char send_move(unsigned char rq, const char *tokens)
     q_add("@");
     q_cat(utoa10(ev_n));
     q_cat("/");
-    ev_kinds(2 + (tokens ? strlen(tokens) + 1 : 0));
+    ev_kinds(2 + (move ? strlen(move) + 1 : 0));
     if (!G || !G->no_m)
         q_cat("/M");
-    if (tokens)
-        q_words(tokens);
+    if (move)
+        q_fields(move);
     was = g_started;
     wasover = g_over;
     chat_was = chat_n;
@@ -729,7 +726,7 @@ static unsigned char send_move(unsigned char rq, const char *tokens)
         }
         g_message("");
         passed = 0;
-        pass_watch = !tokens || !is(tokens, "PASS");    /* (but not after a pass of our own) */
+        pass_watch = !move || !is(move, "PASS");    /* (but not after a pass of our own) */
         if (ev_whole())
             ev_shown(was, wasover);
         else {
@@ -750,9 +747,9 @@ static unsigned char send_move(unsigned char rq, const char *tokens)
     return 0;
 }
 
-unsigned char __fastcall__ g_move(const char *tokens)
+unsigned char __fastcall__ g_move(const char *move)
 {
-    return send_move(RQ_MOVE, tokens);
+    return send_move(RQ_MOVE, move);
 }
 
 unsigned char g_end(void)
@@ -765,11 +762,11 @@ unsigned char g_undo(void)
     return send_move(RQ_UNDO, 0);
 }
 
-unsigned char __fastcall__ g_chk(const char *tokens)
+unsigned char __fastcall__ g_chk(const char *move)
 {
     q_req(RQ_CHECK);
     q_num(g_table);
-    q_words(tokens);
+    q_fields(move);
     g_chkinfo[0] = 0;
     if (net_req() == R_OK) {
         strncpy(g_chkinfo, r_final[2] ? r_final + 3 : "", 40);
@@ -1027,6 +1024,7 @@ unsigned char table_play(unsigned int id)
     g_over = 0;
     g_started = 0;
     ui_retkey = 0;
+    ui_tie = 0;
     chat_n = chat_on = chat_run = in_view = board_in = 0;
     ev_n = 0;
     ev_mode = 0;
@@ -1069,8 +1067,8 @@ unsigned char table_play(unsigned int id)
             offer_look();
         }
         k = ui_poll();
-        if (t_cur != hover_at) {        /* the pointer moved: what Return would do there */
-            hover_at = t_cur;
+        if (UI_AT() != hover_at) {      /* the pointer moved: what Return would do there */
+            hover_at = UI_AT();
             chat_run = 0;
             hint();
         }

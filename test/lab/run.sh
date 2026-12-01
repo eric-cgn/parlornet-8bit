@@ -30,9 +30,11 @@ mkdir -p "$OUTDIR" "$XCHG" "$SCRIPTS"
 OUTDIR=$(cd "$OUTDIR" && pwd)
 DISKDIR=$(cd "$(dirname "$DISK")" && pwd)
 rm -f "$XCHG/need" "$XCHG/steps.txt" "$XCHG/use_w5100"
-for s in t_n t_cur t_id mono cfg_number cfg_tutor; do
+for s in t_n t_cur t_c t_r t_id mono cfg_number cfg_tutor; do
 	printf '%s %s\n' "$s" "$(grep -o "_$s  *[0-9A-F]*" "$DISKDIR/parlor.map" | head -1 | awk '{print $2}')"
 done > "$XCHG/addr.txt"
+# t_rc comes just before t_id in memory (32 bytes each); the map lists only the variables other files use
+printf 't_rc %X\n' $((0x$(grep '^t_id ' "$XCHG/addr.txt" | awk '{print $2}') - 32)) >> "$XCHG/addr.txt"
 cp "$TEST/mame/run.lua" "$TEST/mame/w5100.lua" "$TEST/mame/joy.lua" "$SCRIPTS/"
 if [ "$PORT" = 16601 ] || [ "${DIRECT:-}" = 1 ]; then
 	awk '{ print } /^title/ && !done { print "hold cfg_number 0 30"; done = 1 }' "$PLAN" > "$SCRIPTS/plan.txt"

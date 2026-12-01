@@ -5,8 +5,9 @@
    kept on the server as the preference bghome). Only the drawing is mirrored: the points keep their numbers.
 
    The machine draws it (draw/backgammon.c, included below: bg_draw, and mark, which shows the chosen point
-   and where it can go, or takes that away), each point a target 1 to 24, the bar ID_BAR, the tray ID_OFF, the
-   buttons ID_A and ID_B with the words panel_offer chooses. Steps the other player made since the last view
+   and where it can go, or takes that away), the points four grids of six, one for each half of the board (the
+   side of the bar) in each row, ids 0 to 3 (pt_at says which point a cell is), the bar ID_BAR, the tray ID_OFF,
+   the buttons ID_A and ID_B with the words panel_offer chooses. Steps the other player made since the last view
    come as STEP events (bg_event), queued for the drawing to show one after another. */
 #include <string.h>
 #include "machine.h"
@@ -183,12 +184,25 @@ static void board_view(void)
     }
 }
 
-/* The machine's drawing: bg_draw and mark. */
+/* The machine's drawing: bg_draw and mark; it gives col_of (a point's place and row on the screen), QS (the
+   step from one point to the next there) and qx (where a half's first point is). */
 #include "draw/backgammon.c"
+
+/* The point in cell j of grid g (bit 1: the top row; bit 0: the half on the right of the bar), 1 to 24. */
+static unsigned char pt_at(unsigned char g, unsigned char j)
+{
+    unsigned char p, top, x = qx(g & 1) + j * QS;
+    for (p = 1; p <= 24; ++p)
+        if (col_of(p, &top) == x && top == g >> 1)
+            break;
+    return p;
+}
 
 static void bg_click(unsigned char id)
 {
     static char tok[10];
+    if (id < 4)
+        id = pt_at(id, t_c);
     if (!g_myturn) {
         g_message("It's not your turn.");
         return;
@@ -259,6 +273,8 @@ static void bg_hover(unsigned char id)
     static char b[48], tok[10];
     const char *s = 0;
     unsigned char n = 0;
+    if (id < 4)
+        id = pt_at(id, t_c);
     if (strcmp(phase, "roll") == 0) {
         if (id == ID_B && offer_b[0]) {
             s = "Press " KEY_RET " to double to ";
