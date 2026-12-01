@@ -13,7 +13,7 @@ type Swordfish 1997\r
 waittext again 600
 type Swordfish 1997\r
 wait 400
-key ret
+click 200
 wait 200
 arrows DDDDDDDDD
 key ret
