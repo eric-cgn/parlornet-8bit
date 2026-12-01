@@ -84,7 +84,7 @@ void ui_button(unsigned char x, unsigned char y, const char *s, unsigned char id
 {
     unsigned char n = strlen(s) + 2;
     ui_button_draw(x, y, s);
-    ui_target(x * 4 + n * 2, y + 4, n * 2, 4, id);
+    ui_target(x * 2, y, n * 2, 8, id);
 }
 
 void ui_cls(void)
@@ -146,13 +146,19 @@ void ui_targets_clear(void)
     }
 }
 
-void __fastcall__ ui_point(unsigned char i)
+void ui_point_cell(unsigned char i, unsigned char c, unsigned char r)
 {
     if (i >= t_n)
         return;
-    t_cur = i;
-    ptr_place((unsigned int)t_x[i] * 2, t_y[i]);
+    ui_cell(i, c, r);
+    ui_where();
+    ptr_place((unsigned int)t_hx * 4, t_hy);
     ui_show();
+}
+
+void __fastcall__ ui_point(unsigned char i)
+{
+    ui_point_cell(i, 0, 0);
 }
 
 /* ------------------------------------------------------------------------------------------------ */
@@ -186,7 +192,7 @@ void ui_mouse_init(void)
 static unsigned char poll_mouse(void)
 {
     static unsigned int mx;
-    static unsigned char my, i;
+    static unsigned char my;
     if (!ui_hasmouse && has_mouse)
         ui_hasmouse = 1;
     if (mouse_moved) {
@@ -195,17 +201,7 @@ static unsigned char poll_mouse(void)
         my = mouse_y;
         ptr_place(mx, my);
         spr_on |= 3;
-        t_cur = 255;
-        /* A target covers from its center less half its width up to its center plus half, that last
-           not included, so that squares side by side meet without overlapping. */
-        for (i = 0; i < t_n; ++i) {
-            int dx = (int)(mx >> 1) - t_x[i];
-            int dy = (int)my - t_y[i];
-            if (t_hw[i] && dx >= -(int)t_hw[i] && dx < t_hw[i] && dy >= -(int)t_hh[i] && dy < t_hh[i]) {
-                t_cur = i;
-                break;
-            }
-        }
+        t_cur = ui_hit(mx >> 2, my);
     }
     if (mouse_btn && !mouse_was) {
         mouse_was = 1;
@@ -234,7 +230,7 @@ unsigned char ui_poll(void)
         if ((k == K_LEFT || k == K_RIGHT || k == K_UP || k == K_DOWN) && ui_retkey < 2) {
             n = ui_nearest(k);
             if (n < t_n)
-                ui_point(n);
+                ui_point_cell(n, t_c, t_r);
             return 0;
         }
         if ((k == K_RET && !ui_retkey || k == 0x20 && ui_retkey < 2) && t_cur < t_n) {

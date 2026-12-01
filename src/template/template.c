@@ -192,7 +192,7 @@ unsigned char txt_peek(void)
 }
 
 /* ---------------------------------------------------------------------------------------------------
-   Drawing. src/common/ui_targets.c gives the variables, the targets and ui_wait_key. A machine with the
+   Drawing. src/common/ui_targets.c gives the variables, the table of grids and ui_wait_key. A machine with the
    Apple's Hi-Res primitives (hgr.h) can take ui_text, ui_textn, ui_box and ui_button_draw from
    src/common/ui_hgr.c; this one writes them. */
 
@@ -234,12 +234,12 @@ void ui_button_draw(unsigned char x, unsigned char y, const char *s)
     (void)x; (void)y; (void)s;
 }
 
-/* A button and its target: the target's center is half the pixel x, as every target's is. */
+/* A button and its grid of one cell: its edge and width are in half columns, its height in lines. */
 void ui_button(unsigned char x, unsigned char y, const char *s, unsigned char id)
 {
     unsigned char n = strlen(s) + 2;
     ui_button_draw(x, y, s);
-    ui_target(x * 4 + n * 2, y + 4, n * 2, 4, id);
+    ui_target(x * 2, y, n * 2, 8, id);
 }
 
 void ui_cls(void)
@@ -264,10 +264,17 @@ void ui_targets_clear(void)
     t_cur = 255;
 }
 
+void ui_point_cell(unsigned char i, unsigned char c, unsigned char r)
+{
+    if (i < t_n) {
+        ui_cell(i, c, r);               /* and the pointer drawn on the middle of the cell (ui_where) */
+        ui_where();
+    }
+}
+
 void __fastcall__ ui_point(unsigned char i)
 {
-    if (i < t_n)
-        t_cur = i;                      /* and the pointer drawn there */
+    ui_point_cell(i, 0, 0);
 }
 
 void ui_hide(void)
@@ -288,7 +295,7 @@ unsigned char ui_poll(void)
     if ((k == K_LEFT || k == K_RIGHT || k == K_UP || k == K_DOWN) && ui_retkey < 2) {
         n = ui_nearest(k);
         if (n != 255)
-            ui_point(n);
+            ui_point_cell(n, t_c, t_r);
         return 0;
     }
     if (k == K_RET && !ui_retkey && t_cur < t_n) {

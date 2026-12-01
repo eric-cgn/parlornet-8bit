@@ -64,7 +64,7 @@ void ui_button(unsigned char x, unsigned char y, const char *s, unsigned char id
 {
     unsigned char n = strlen(s);
     ui_button_draw(x, y, s);
-    ui_target((unsigned char)((x * 7 + (n + 2) * 7 / 2) / 2), y + 4, (n + 2) * 7 / 4, 5, id);
+    ui_target(x * 2, y - 1, n * 2 + 4, 11, id);       /* (a line above and two below the letters, as before) */
 }
 
 void ui_cls(void)
@@ -121,15 +121,21 @@ void ui_targets_clear(void)
     t_cur = 255;
 }
 
-void __fastcall__ ui_point(unsigned char i)
+void ui_point_cell(unsigned char i, unsigned char c, unsigned char r)
 {
     if (i >= t_n)
         return;
     ui_hide();
-    t_cur = i;
-    ptr_x = (unsigned int)t_x[i] * 2;
-    ptr_y = t_y[i];
+    ui_cell(i, c, r);
+    ui_where();
+    ptr_x = (unsigned int)t_hx * 7 >> 1;        /* (a half column is 3.5 pixels) */
+    ptr_y = t_hy;
     ui_show();
+}
+
+void __fastcall__ ui_point(unsigned char i)
+{
+    ui_point_cell(i, 0, 0);
 }
 
 /* ------------------------------------------------------------------------------------------------ */
@@ -156,7 +162,7 @@ void ui_mouse_init(void)
 static unsigned char poll_mouse(void)
 {
     static unsigned int mx, last_mx = 0xFFFF;
-    static unsigned char my, st, i, last_my;
+    static unsigned char my, st, last_my;
     mouse_call(0x14);                   /* READMOUSE */
     mx = HOLE(0x478 + mouse_slot) | (HOLE(0x578 + mouse_slot) << 8);
     my = HOLE(0x4F8 + mouse_slot);
@@ -171,17 +177,7 @@ static unsigned char poll_mouse(void)
         ui_hide();
         ptr_x = mx;
         ptr_y = my;
-        t_cur = 255;
-        for (i = 0; i < t_n; ++i) {
-            int dx = (int)(mx >> 1) - t_x[i];
-            int dy = (int)my - t_y[i];
-            if (dx < 0) dx = -dx;
-            if (dy < 0) dy = -dy;
-            if (t_hw[i] && dx <= t_hw[i] && dy <= t_hh[i]) {
-                t_cur = i;
-                break;
-            }
-        }
+        t_cur = ui_hit((unsigned char)(mx * 2 / 7), my);
         ui_show();
     }
     if ((st & 0x80) && !mouse_was) {
@@ -209,7 +205,7 @@ unsigned char ui_poll(void)
         if ((k == K_LEFT || k == K_RIGHT || k == K_UP || k == K_DOWN) && ui_retkey < 2) {
             n = ui_nearest(k);
             if (n < t_n)
-                ui_point(n);
+                ui_point_cell(n, t_c, t_r);
             return 0;
         }
         if ((k == K_RET && !ui_retkey || k == 0x20 && ui_retkey < 2) && t_cur < t_n) {
