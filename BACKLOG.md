@@ -58,4 +58,23 @@ Until then, a big game can keep its art and tables in the auxiliary 64K, as Back
 
 ## The C64's chat view and the set phrases
 
-The Apple chat view lists the parlor's set phrases above what has been said, when the parlor limits chat to them. The C64 program leaves the list out, because the resident program has 26 bytes left before the overlays begin at $9420, and the list takes about 160. The C64 player types `/phrases` to see them, and the note that a refused line brings says so. The list is turned on for a machine with `MACHINE_PHRASES` in its `machdefs.h` (`src/core/machine.h`). It would fit the C64 once the lobby is an overlay of its own, which the plan above frees about 6K for, or if the overlays start higher.
+The Apple chat view lists the parlor's set phrases above what has been said, when the parlor limits chat to them. The C64 program leaves the list out, because the resident program has 235 bytes left before the overlays begin at $9620, and the list takes about 160. The C64 player types `/phrases` to see them, and the note that a refused line brings says so. The list is turned on for a machine with `MACHINE_PHRASES` in its `machdefs.h` (`src/core/machine.h`). It would fit the C64 once the lobby is an overlay of its own, which the plan above frees about 6K for, or if the overlays start higher.
+
+## The C64's lobby kept packed in the sprite RAM
+
+This is not needed now. If the C64's resident program needs more room, the first step is to move the start of the overlays up. The constant `C64_OVL` in `build.sh` sets it, and today it is `$9620`. The largest overlay, Cannon Fire, is 9,300 bytes and the overlay space is 10,720, so the start can move up by as much as 1,420 bytes. A slide of a few hundred bytes costs nothing and changes nothing else. This section describes what to do if that is not enough.
+
+The lobby code is 3,890 bytes (`lobby.o` in the 2.0.11 build), and `tools/c64_pack.py` packs it to 2,641. The program could keep the packed copy in the RAM under the I/O and unpack it into the overlay space each time the player enters the lobby. The sprite shapes use only blocks 64 to 66 (`$D000-$D0BF`), which hold the pointer, its outline and the one shape a game loads. The rest of that RAM, `$D0C0` to `$DFFF` (3,904 bytes), is free. The stash would start at `$D100` or `$D200` to leave room for a game that needs another shape.
+
+How it would work:
+
+- The first time the player enters the lobby, the program loads the packed lobby from its own file on the disk into the top of the overlay space. It then copies the packed bytes into the stash.
+- Each later entry copies the stash back to the top of the overlay space and unpacks it in place with the unpacker that the overlays use (`unpack.inc`).
+- The copy into and out of the RAM under the I/O is the same as `spr_load` does in `gfx.s`. It calls `ser_pause`, sets the interrupts off, sets `$01` to `$34`, copies, sets `$01` to `$35`, and calls `ser_resume`.
+- The copy should take about 35 ms and the unpack 60 to 100 ms. A reload from a stock 1541 would take about 10 seconds. These figures are estimates and are not measured.
+
+The lobby's 3,890 bytes would leave the resident program, which would then end near `$84D3` in place of `$9405`. The freed room can go to the resident program, to the overlay space or to both. Together with the slide above, the resident program could gain up to about 5.8 KB.
+
+The catch is that the lobby would run from the overlay space, so it could not call another overlay and then return into itself. `lobby()` in `lobby.c` does this today for the new-game screen and the tutorial. It would have to return what to do next to the main loop. The main loop would load that screen and then enter the lobby again. The lobby's own data stays resident (617 bytes, mostly the list of games). The lists of tables and invitations already live in the `$C400` area and are read again after a table.
+
+The table code cannot move this way, because the game overlays call it while they run.

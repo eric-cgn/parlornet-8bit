@@ -2,19 +2,20 @@
 #ifndef GAME_H
 #define GAME_H
 
-/* A game: the view lines it reads and how it draws and plays. */
+/* A game: the lines of a board that it reads and how it draws and plays. */
 struct game {
     const char *type;                   /* "reversi" */
     const char *name;                   /* "Reversi" */
-    void (*begin)(void);                /* a view is coming: forget the last one's lines */
-    void (*line)(void);                 /* one view line, in w[] and wn (net.h), as it comes: what the game
-                                           keeps it copies, since the line is gone when the next one comes */
+    void (*begin)(void);                /* a board is coming: forget the last one's lines */
+    void (*line)(void);                 /* one line of a board's body or of the static data, in w[] and wn
+                                           (net.h), as it comes: what the game keeps it copies, since the line is
+                                           gone when the next one comes */
     void (*draw)(void);                 /* draw the table; everything when g_full */
     void (*click)(unsigned char id);    /* a target of the game's was clicked */
     unsigned char (*key)(unsigned char k);  /* a key; 1 if the game took it */
-    unsigned char no_m;                 /* 1: the view is fetched without its M lines (too many) */
-    void (*event)(void);                /* an EVT line, in w[] (w[3] its kind), before the view is
-                                           fetched again; or 0 */
+    unsigned char no_m;                 /* 1: the board is asked for without its M lines (too many) */
+    void (*event)(void);                /* an EVENT line of one of the game's kinds (below), in w[] (w[3] its
+                                           kind), before the board that follows it is drawn; or 0 */
     /* The pointer rests on a target (255: none) on the player's turn: the second sentence of the sentence
        line, what Return does there and the shortcuts that apply, with g_message; or 0. */
     void (*hover)(unsigned char id);
@@ -28,9 +29,14 @@ struct game {
     /* The game's empty board, made ready for draw, which a table shows while it waits for players (the
        parlor has no view of a game that has not begun); or 0 when begin leaves it empty. */
     void (*empty)(void);
+    /* The event kinds (RP_xxx of names.txt, ended by 0) that event takes, or 0 for none. */
+    const unsigned char *kinds;
 };
 
-/* The table, as the last view and the lobby list say. */
+/* The kind of the event that the game's event is called for (RP_xxx of names.txt), and w[] the line. */
+extern unsigned char ev_kind;
+
+/* The table, as the last board and the lobby list say. */
 extern unsigned int g_table;
 extern signed char g_seat;              /* my seat, or -1 when watching */
 extern unsigned char g_seats;           /* seats at the table */
@@ -45,20 +51,21 @@ extern char g_rules[13];
 extern int g_score[8];                  /* T lines */
 extern unsigned char g_bot;             /* bit per seat held by the bot */
 
-/* Moves from the view's M lines, each a string. */
+/* Moves from the board's M lines, each a string (a move's words with spaces between). */
 #define MAXM 64
 extern unsigned char m_n;
 extern char *m_tok[MAXM];
 unsigned char __fastcall__ m_has(const char *tok);
 
-/* Play: send MOV with these tokens (and so on); the view is fetched again after. 1 if accepted. */
+/* Play: send MOVE with these tokens (words with spaces between; and so on); the events and the board that
+   follow come with the reply. 1 if accepted. */
 unsigned char __fastcall__ g_move(const char *tokens);
-unsigned char __fastcall__ g_chk(const char *tokens);   /* CHK; the reply's OK text in g_chkinfo */
+unsigned char __fastcall__ g_chk(const char *tokens);   /* CHECK; the reply's OK text in g_chkinfo */
 extern char g_chkinfo[42];
 unsigned char g_end(void);
 unsigned char g_undo(void);
 void __fastcall__ g_cmd(const char *line);  /* a command line run as if typed, such as "/pass" */
-extern unsigned char g_reply_more;      /* the last MOV said OK more (staged) */
+extern unsigned char g_reply_more;      /* the last MOVE said OK more (staged) */
 extern unsigned char g_reply_done;      /* ... OK done */
 
 /* The screen's frame, from the machine (machdefs.h): a title line at the top, then the game's area (from

@@ -185,7 +185,7 @@ static void nc_hover(unsigned char id)
 /* The other player's shot in words: "ann fired at e10 and missed." */
 static void nc_event(void)
 {
-    if (is(w[3], "SHOT") && wn > 6 && num(w[4]) != (unsigned char)g_seat) {
+    if (ev_kind == RP_SHOT && wn > 6 && num(w[4]) != (unsigned char)g_seat) {
         strcat(g_who(num(w[4])), " fired at ");
         strcat(g_last, w[5]);
         strcat(g_last, w[6][0] == 'm' ? " and missed." : w[6][0] == 'h' ? " and hit your ship." : " and sank your ");
@@ -220,7 +220,10 @@ static unsigned char nc_key(unsigned char k)
     return 1;
 }
 
+/* The kinds of event the game shows (table.c asks for them while the game runs). */
+static const unsigned char kinds[] = {RP_SHOT, 0};
+
 #pragma rodata-name (push, "OVHDR")
 const struct game g_navalcombat = {"navalcombat", "Naval Combat", nc_begin, nc_line, nc_draw, nc_click, nc_key,
-                                   1, nc_event, nc_hover, 0, nc_say};
+                                   1, nc_event, nc_hover, 0, nc_say, 0, kinds};
 #pragma rodata-name (pop)

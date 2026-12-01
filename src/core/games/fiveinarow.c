@@ -102,7 +102,7 @@ static void fr_hover(unsigned char id)
 /* The other player's move in words: "ann placed a stone on h8." */
 static void fr_event(void)
 {
-    if (is(w[3], "PUT") && wn > 5 && num(w[4]) != (unsigned char)g_seat) {
+    if (ev_kind == RP_PUT && wn > 5 && num(w[4]) != (unsigned char)g_seat) {
         strcat(g_who(num(w[4])), " placed a stone on ");
         strcat(g_last, w[5]);
         strcat(g_last, ".");
@@ -117,7 +117,10 @@ static void fr_empty(void)
     stones[0] = stones[1] = 0;
 }
 
+/* The kinds of event the game shows (table.c asks for them while the game runs). */
+static const unsigned char kinds[] = {RP_PUT, 0};
+
 #pragma rodata-name (push, "OVHDR")
 const struct game g_fiveinarow = {"fiveinarow", "Five in a Row", fr_begin, fr_line, fr_draw, fr_click, 0, 0,
-                                  fr_event, fr_hover, 0, 0, fr_empty};
+                                  fr_event, fr_hover, 0, 0, fr_empty, kinds};
 #pragma rodata-name (pop)

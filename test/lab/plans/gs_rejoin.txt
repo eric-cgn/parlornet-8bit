@@ -1,0 +1,74 @@
+# Leaving a table and coming back, with the lobby's Refresh, a line of chat and signing out, on the IIgs
+# (gs.sh). From the Finder to the lobby as gs_reversi.txt does, a Reversi table against the bot, then Esc back
+# to the lobby, where the table is in Your games (gs_rj_lobby). Its row opens the table again, which reads the
+# table from the start (gs_rj_back). A line said in the chat view shows there and on the board (gs_rj_chat,
+# gs_rj_board). Refresh reads the lobby again (gs_rj_refresh), and Open-Apple-Q asks before it signs out
+# (gs_rj_dialog), and the name prompt comes back (gs_rj_out).
+wait 2400
+snap gs_desktop
+dclick 568 66
+wait 300
+dclick 86 49
+title 1800
+waittext quit to the Finder 1800
+snap gs_start
+key s
+waittext settings 300
+key 1
+wait 30
+key ctrl+x
+type parlor\r
+wait 30
+snap gs_settings
+key ret
+waittext quit to the Finder 600
+key p
+waittext Name: 3600
+snap gs_connected
+type new\r
+waittext want 300
+type gil\r
+waittext password 600
+type Swordfish 1997\r
+waittext again 600
+type Swordfish 1997\r
+wait 6000
+type n
+wait 600
+wait 900
+snap gs_lobby
+click 200
+wait 300
+snap gs_newgame
+click 8
+wait 300
+snap gs_whom
+click 0
+wait 1200
+snap gs_rj_table
+key esc
+wait 600
+snap gs_rj_lobby
+click 0
+wait 1800
+snap gs_rj_back
+oa t
+wait 120
+type Hello again from the IIgs.\r
+wait 900
+snap gs_rj_chat
+key esc
+wait 600
+snap gs_rj_board
+key esc
+wait 600
+click 201
+wait 900
+snap gs_rj_refresh
+oa q
+wait 300
+snap gs_rj_dialog
+type y
+wait 1200
+snap gs_rj_out
+exit

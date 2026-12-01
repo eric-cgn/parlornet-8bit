@@ -20,4 +20,4 @@ The angle is 0 towards the right, 90 straight up and 180 towards the left. The p
 The tanks
 Each tank has its letter and its health over it, and a shell's burst takes health from the tanks near it. The last tank standing wins.
 
-/say, /note, /time, /report, /ignore and /resign work at every table, and /tutorial shows how the games work.
+/say, /time, /report, /ignore and /resign work at every table, and /tutorial shows how the games work.

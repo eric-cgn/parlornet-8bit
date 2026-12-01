@@ -53,9 +53,11 @@ unsigned char sr_any, sr_final;
 static unsigned char is_final(const char *kw)
 {
     if (kw[0] == 'O')
-        return kw[1] == 'K' && (kw[2] == 0 || kw[2] == ' ');
+        return kw[1] == 'K' && (kw[2] == 0 || kw[2] == 9);
     if (kw[0] == 'E')
         return kw[1] == 'R' && kw[2] == 'R';
+    if (kw[0] == 'M')
+        return kw[1] == 'O' && kw[2] == 'R' && kw[3] == 'E';
     if (kw[0] == 'A')
         return kw[1] == 'S' && kw[2] == 'K';
     if (kw[0] == 'N')
@@ -97,7 +99,7 @@ unsigned int ser_reply(void)
             continue;
         }
         c &= 0x7F;
-        if (c < 32 || len >= 80)
+        if ((c < 32 && c != 9) || len >= 127)
             continue;
         if (len < 4)
             kw[len] = c;
@@ -339,7 +341,7 @@ unsigned char __fastcall__ ovl_help(unsigned char k, unsigned char page)
 
 /* ---------------------------------------------------------------------------------------------------
    The clock: ticks from the machine's 60 Hz interrupt, and the time signed in. src/common/6502/clock.inc
-   does the time signed in in assembly on the 6502 machines; this is the same in C, with TIM left out. */
+   does the time signed in in assembly on the 6502 machines; this is the same in C, with TIME left out. */
 
 unsigned int ticks;
 unsigned char clk_t[3];
@@ -399,7 +401,7 @@ const char *clk_text(void)
 
 void clk_sync(void)
 {
-    clk_tim_off = 1;                    /* (TIM: q_set("TIM"), net_req, clk_set from its reply) */
+    clk_tim_off = 1;                    /* (TIME: q_req(RQ_TIME), net_req, clk_set from its reply) */
 }
 
 void clk_show(void)

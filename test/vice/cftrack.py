@@ -2,14 +2,14 @@
 """Checks Cannon Fire's shell against its path, after a plan with track steps (plans/cannonfire_path.txt).
 
 It reads what the parlor sent the C64 from the modem stand-in's log (modem.log, or bridge.log on a direct
-line): the views (ARN, Z and K lines) and the shots' events (FIRE, TRJ, HIT or OUT, ZCH, MOVE). From them it
-works out where the program puts the shell's sprite at each step of each shot, as draw/cannonfire.c does:
-the muzzle, then a third, two thirds and all of the way to each point of the path in turn, then to the
-burst, kept on the arena's top line while it is above it. The flights in the track files (NAME.csv: the
-sprite on, from when it comes on until it goes off) are the shots in the order they were fired (the bot's
-shot often comes before the player's has flown), and each place the VIC showed the sprite in is checked
-against its shot's steps. A place more than a pixel from
-every step is off the path.
+line). The lines are fields separated by TAB. They are the arena's width (the ARN line of the table's RULES
+event), the boards (Z and K lines) and the shots' events (FIRE, TRJ, HIT or OUT, ZCH, MOVE). From them it works
+out where the program puts the shell's sprite at each step of each shot, as draw/cannonfire.c does: the muzzle,
+then a third, two thirds and all of the way to each point of the path in turn, then to the burst, kept on the
+arena's top line while it is above it. The flights in the track files (NAME.csv: the sprite on, from when it
+comes on until it goes off) are the shots in the order they were fired (the bot's shot often comes before the
+player's has flown), and each place the VIC showed the sprite in is checked against its shot's steps. A place
+more than a pixel from every step is off the path.
 
 It prints a line for each flight, and draws each one as NAME_N_path.png (N for the flight) in the output directory: the shot's
 steps in green and the sprite's places in white when on the path and red when off, at twice the size, in
@@ -81,8 +81,8 @@ def shots(lines):
         return out
 
     for t, line in lines:
-        w = line.split()
-        if not w:
+        w = line.split("\t")
+        if not w[0]:
             continue
         if w[0] == "ARN" and len(w) > 1:
             aw = min(int(w[1]), 200)
@@ -94,7 +94,7 @@ def shots(lines):
                 x += 1
         elif w[0] == "K" and len(w) > 3 and int(w[1]) < 8:
             tx[int(w[1])] = int(w[2])
-        elif w[0] == "EVT" and len(w) > 3:
+        elif w[0] == "EVENT" and len(w) > 3:
             key = (w[1], w[2])
             if key in seen:
                 continue

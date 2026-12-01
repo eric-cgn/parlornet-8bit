@@ -1,5 +1,5 @@
-/* ParlorNet: the lobby. Your games (from LST: the tables where you sit), your
-   invitations (IVL), the tables where someone waits for a player, and a new game against the bot, anyone,
+/* ParlorNet: the lobby. Your games (from LIST: the tables where you sit), your
+   invitations (INVITATIONS), the tables where someone waits for a player, and a new game against the bot, anyone,
    or a player you invite. */
 #include <string.h>
 #include "machine.h"
@@ -63,7 +63,7 @@ static const char *nice_name(const char *type)
 
 static unsigned char gk;                /* gnames' bytes used */
 
-/* A line of GAM: a game and its rules. */
+/* A line of GAMES: a game and its rules. */
 static void gam_line(void)
 {
     static struct gam *g, *h;
@@ -71,7 +71,7 @@ static void gam_line(void)
     if (!r_n)
         ngam = gk = 0;
     words(r_text);
-    if (wn < 6 || !is(w[0], "GAM") || ngam == MAXG)
+    if (wn < 6 || !is_rp(w[0], RP_GAME) || ngam == MAXG)
         return;
     g = gams + ngam;
     strncpy(g->type, w[1], 15);
@@ -87,10 +87,7 @@ static void gam_line(void)
         p = gnames + gk;
         strncpy(p, w[3], 19);
         p[19] = 0;
-        for (; *p; ++p, ++gk)
-            if (*p == '_')
-                *p = ' ';
-        ++gk;
+        gk += strlen(p) + 1;
     }
     g->min = num(w[4]);
     g->max = num(w[5]);
@@ -99,7 +96,7 @@ static void gam_line(void)
 
 static void load_gam(void)
 {
-    q_set("GAM");
+    q_req(RQ_GAMES);
     r_each = gam_line;
     net_req();
 }
@@ -127,7 +124,7 @@ static unsigned char names_have_me(char *names, char *who)
     return mine;
 }
 
-/* A line of LST: a table of yours, or one open to join. The list stops when the lobby's is full. LOBBY's
+/* A line of LIST: a table of yours, or one open to join. The list stops when the lobby's is full. LOBBY's
    memory is a table's too and is not zeroed, so the strings copied into it are ended here. */
 static void tab_line(void)
 {
@@ -136,7 +133,7 @@ static void tab_line(void)
     if (!r_n)
         ntab = 0;
     words(r_text);
-    if (wn < 7 || !is(w[0], "TAB"))
+    if (wn < 7 || !is_rp(w[0], RP_TABLE))
         return;
     t = tabs + ntab;
     t->id = num(w[1]);
@@ -150,14 +147,14 @@ static void tab_line(void)
         r_stop = 1;
 }
 
-/* A line of IVL: an invitation. */
+/* A line of INVITATIONS: an invitation. */
 static void inv_line(void)
 {
     static struct inv *v;
     if (!r_n)
         ninv = 0;
     words(r_text);
-    if (wn < 5 || !is(w[0], "IVT"))
+    if (wn < 5 || !is_rp(w[0], RP_INVITATION))
         return;
     v = invs + ninv;
     v->id = num(w[1]);
@@ -171,11 +168,11 @@ static void inv_line(void)
 
 static void load_lists(void)
 {
-    q_set("LST");
+    q_req(RQ_LIST);
     ntab = 0;
     r_each = tab_line;
     net_req();
-    q_set("IVL");
+    q_req(RQ_INVITATIONS);
     ninv = 0;
     r_each = inv_line;
     net_req();
@@ -410,7 +407,9 @@ help:
             }
             if (k == B_DISPLAY) {
                 mono ^= 1;
-                q_set("PRF SET a2disp");
+                q_req(RQ_PREFS);
+                q_add("SET");
+                q_add("a2disp");
                 q_add(mono ? "mono" : "colour");
                 net_req();
                 goto refresh;
@@ -440,13 +439,13 @@ help:
                     continue;
                 }
                 if (k == D_NO) {
-                    q_set("UNV");
+                    q_req(RQ_UNINVITE);
                     q_num(invs[i].id);
                     q_add(me);
                     net_req();
                     goto refresh;
                 }
-                q_set("JON");
+                q_req(RQ_JOIN);
                 q_num(invs[i].id);
                 if (net_req() != R_OK && !net_unsure) {   /* (unsure: the table's view says) */
                     ui_status(r_final ? err_text(r_final) : "No answer.");
@@ -458,7 +457,7 @@ help:
             }
             if (k < MAXTAB) {
                 if (!tabs[k].mine) {
-                    q_set("JON");
+                    q_req(RQ_JOIN);
                     q_num(tabs[k].id);
                     if (net_req() != R_OK && !net_unsure) {
                         ui_status(r_final ? err_text(r_final) : "No answer.");

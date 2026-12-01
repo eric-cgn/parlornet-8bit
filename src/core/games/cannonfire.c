@@ -140,7 +140,7 @@ static void cf_hover(unsigned char id)
 /* A shot in words, as it comes ("ann fired at angle 45 with power 60."), then on the screen (cf_event). */
 static void cf_said(void)
 {
-    if (is(w[3], "FIRE") && wn > 6 && num(w[4]) != (unsigned char)g_seat) {
+    if (ev_kind == RP_FIRE && wn > 6 && num(w[4]) != (unsigned char)g_seat) {
         strcat(g_who(num(w[4])), " fired at angle ");
         strcat(g_last, w[5]);
         strcat(g_last, " with power ");
@@ -177,7 +177,10 @@ static void cf_empty(void)
     wind = 0;
 }
 
+/* The kinds of event the game shows (table.c asks for them while the game runs). */
+static const unsigned char kinds[] = {RP_FIRE, RP_TRJ, RP_HIT, RP_OUT, RP_ZCH, 0};
+
 #pragma rodata-name (push, "OVHDR")
 const struct game g_cannonfire = {"cannonfire", "Cannon Fire", cf_begin, cf_line, cf_draw, cf_click, cf_key, 1,
-                                  cf_said, cf_hover, 0, cf_say, cf_empty};
+                                  cf_said, cf_hover, 0, cf_say, cf_empty, kinds};
 #pragma rodata-name (pop)

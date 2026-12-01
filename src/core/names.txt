@@ -1,0 +1,81 @@
+# The message type names the programs send and read, in one list. tools/names.py turns it into two packed
+# tables of strings and a one-byte constant for each name (build/obj/names.h for C, names.inc for the
+# assembler), so that no name is written out in the code and the constants cannot drift from the strings.
+#
+# A request name has the constant RQ_NAME. After a reply that came broken, net_req sends a request of the first
+# group again, tells the caller about one of the second group, which may have taken, and counts a request of the
+# third group as the line lost. A reply name or event kind has the constant RP_NAME. Each table has to fit
+# 255 bytes, since a constant is an offset into it.
+
+[requests that change nothing]
+PAGE
+EVENTS
+LIST
+TIME
+GET
+SERVICES
+GAMES
+CHECK
+INVITATIONS
+CHATMODE
+MORE
+
+[requests that change something]
+MOVE
+END
+UNDO
+CHAT
+NEW
+JOIN
+INVITE
+UNINVITE
+PREFS
+COMMAND
+
+[requests for the session]
+SIGNIN
+REGISTER
+ANSWER
+KEY
+SIGNOUT
+BYE
+
+[replies and event kinds]
+EVENT
+TABLE
+INVITATION
+GAME
+INFO
+TEXT
+DIALOG
+PREF
+SERVICE
+CLIENT
+JOIN
+LEAVE
+GONE
+CHAT
+BOARD
+RULES
+CLK
+BOT
+PASS
+LINE
+STEP
+JUMP
+ROLL
+DBL
+TAKE
+DROP
+FIRE
+TRJ
+HIT
+OUT
+ZCH
+SHOT
+SOW
+PUT
+PLAY
+EXCH
+DONE
+DRAW

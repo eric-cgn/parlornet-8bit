@@ -1,5 +1,5 @@
 /* ParlorNet: ParlorNet mode's start. The opening line (PARLORNET/1, which sets the line
-   ending), the greeting, and signing in or up as the server asks (docs/accounts.md): every INF line is shown, every
+   ending), the greeting, and signing in or up as the server asks (docs/accounts.md): every INFO line is shown, every
    ASK is a prompt with the server's label, so the email sign-up, the temporary password and the new
    password after it all work without the client knowing which method it is. On the serial line, P first
    dials the modem: the init string (ATZ as it starts), ATDT (or ATDP) and the number, and on CONNECT the opening at
@@ -25,7 +25,7 @@
 #endif
 
 static unsigned char auth_none;
-static unsigned char keyed;             /* 1: the next password question is answered with the key; 2: it was */
+static unsigned char keyed;             /* 1: this computer's key was sent with the name */
 
 /* Text-mode line input at the cursor, to the end of the row. 1 on Return, 0 on Escape; OA-C (the
    console) gives 2. */
@@ -120,7 +120,7 @@ static unsigned char key_out(void)
 }
 
 /* Wait for the greeting after the opening. 1 with the greeting in q; 2 with the parlor's refusal of the
-   opening in q (ERR PROTOCOL, VERSION or BUSY); 0 if none came; 4 for the console (Open-Apple-C), 5 for the
+   opening in q (ERROR PROTOCOL, VERSION or BUSY); 0 if none came; 4 for the console (Open-Apple-C), 5 for the
    start screen (Escape). A greeting has the parlor's name after the version: a line that reads just
    "PARLORNET/1" is our own opening echoed by a terminal line, a shell whose nc has ended, say. */
 static unsigned char greet(void)
@@ -132,15 +132,14 @@ static unsigned char greet(void)
         if (k)
             return k + 2;
         if (net_line(60) && r_n) {
-            if (strncmp(r_text, "PARLORNET/", 10) == 0 && strchr(r_text, ' ')) {
+            if (strncmp(r_text, "PARLORNET/", 10) == 0 && strchr(r_text, 9)) {
                 strcpy(q, r_text);
                 return 1;
             }
         } else if (r_final) {
-            /* another final line: an ERR UNKNOWN from a parlor that greeted this line already, say, or
+            /* another final line: an ERROR UNKNOWN from a parlor that greeted this line already, say, or
                a modem's ERROR; parlor_there tells */
-            if (strncmp(r_final, "ERR PROTOCOL", 12) == 0 || strncmp(r_final, "ERR VERSION", 11) == 0
-                || strncmp(r_final, "ERR BUSY", 8) == 0) {
+            if (err_is(r_final, "PROTOCOL") || err_is(r_final, "VERSION") || err_is(r_final, "BUSY")) {
                 strcpy(q, r_final);
                 return 2;
             }
@@ -151,18 +150,19 @@ static unsigned char greet(void)
     return 0;
 }
 
-/* No greeting: is a parlor there all the same, on a line it greeted before? Only a parlor answers PRL
-   with a PRO line (its own PARLORNET/1 is always one); a shell, a modem or nothing at all does not. */
+/* No greeting: is a parlor there all the same, on a line it greeted before? Only a parlor answers SERVICES
+   with a SERVICE line (its own PARLORNET/1 is always one); a shell, a modem or nothing at all does not. */
 static unsigned char pro;
 static void pro_line(void)
 {
-    if (strncmp(r_text, "PRO ", 4) == 0)
+    words(r_text);
+    if (is_rp(w[0], RP_SERVICE))
         pro = 1;
 }
 
 static unsigned char parlor_there(void)
 {
-    q_set("PRL");
+    q_req(RQ_SERVICES);
     ser_drop();
     net_send_line(q);
     pro = 0;
@@ -397,32 +397,36 @@ static void text_line(const char *p)
 
 static void motd_line(void)
 {
-    if (strncmp(r_text, "MOTD", 4) != 0)
+    words(r_text);
+    if (!is_rp(w[0], RP_TEXT))
         return;
-    text_line(r_text[4] ? r_text + 5 : "");
+    text_line(wn > 1 ? w[1] : "");
     r_stop = skip;                      /* (nothing else follows it, so the parlor's rest is dropped) */
 }
 
-/* A line of the sign-in: an INF line is shown at once, a TXT line (the terms, after show) as text on a screen
+/* A line of the sign-in: an INFO line is shown at once, a TEXT line (the terms, after show) as text on a screen
    of its own. The question follows the text, so the rest of a skipped text is read and dropped. */
 static void inf_line(void)
 {
-    if (strncmp(r_text, "INF", 3) == 0)
-        show_wrapped(r_text[3] ? r_text + 4 : " ");
-    else if (strncmp(r_text, "TXT", 3) == 0) {
+    static unsigned char k;
+    words(r_text);
+    k = rp_find(w[0]);
+    if (k == RP_INFO)
+        show_wrapped(wn > 1 ? w[1] : " ");
+    else if (k == RP_TEXT) {
         if (!r_n)
             screen();
-        text_line(r_text[3] ? r_text + 4 : "");
+        text_line(wn > 1 ? w[1] : "");
     }
 }
 
-/* The sign-in dialog after USER, REG or HELO. 1 when signed in, 0 when refused, 2 for the console. */
+/* The sign-in dialog after SIGNIN or REGISTER. 1 when signed in, 0 when refused, 2 for the console. */
 static unsigned char dialogue(void)
 {
     static char ans[66];
     static char field[16];
     unsigned char kind, i, secret, yn, k;
-    char *label, *p;
+    char *label;
     for (;;) {
         r_each = inf_line;
         skip = 0;
@@ -441,22 +445,12 @@ static unsigned char dialogue(void)
         strncpy(field, w[1], 15);
         field[15] = 0;
         label = wn > 2 ? w[2] : field;
-        for (p = label; *p; ++p)
-            if (*p == '_')
-                *p = ' ';
         secret = yn = 0;
         for (i = 3; i < wn; ++i) {
             if (is(w[i], "secret"))
                 secret = 1;
             if (is(w[i], "yn"))
                 yn = 1;
-            if (is(w[i], "cred") && keyed == 1)
-                keyed = 2;
-        }
-        if (keyed == 2) {               /* the key for this computer answers it, with no question asked */
-            q_set("AUT key ");
-            q_cat(cfg_key);
-            continue;
         }
         say(label);
         if (yn) {
@@ -479,13 +473,13 @@ static unsigned char dialogue(void)
             ans[1] = 0;
         } else {
             say(": ");
-            k = txt_input(ans, 64, secret);
+            k = txt_input(ans, secret ? 28 : 64, secret);   /* (a password has 28 at most, and the parlor uses 64 of an answer) */
             if (k >= 2)
                 return k;
             if (!k)                     /* Escape: an answer that is refused, ending the dialog (no, to the agreement) */
                 strcpy(ans, strcmp(field, "agree") ? "-" : "no");
         }
-        q_set("AUT");
+        q_req(RQ_ANSWER);
         q_add(field);
         q_add(ans);
         memset(ans, 0, sizeof ans);
@@ -494,9 +488,14 @@ static unsigned char dialogue(void)
 
 static void prefs_load(void)
 {
-    q_set("PRF GET a2disp");
-    if (net_req() == R_OK && r_n && strncmp(r_text, "PRF a2disp ", 11) == 0)
-        mono = r_text[11] == 'm';       /* (its one line) */
+    q_req(RQ_PREFS);
+    q_add("GET");
+    q_add("a2disp");
+    if (net_req() == R_OK && r_n) {     /* (its one line) */
+        words(r_text);
+        if (wn > 2 && is(w[1], "a2disp"))
+            mono = w[2][0] == 'm';
+    }
 }
 
 
@@ -615,7 +614,8 @@ connect:
     /* Replies in pages that fit the reply buffer, from here on. */
     net_paged();
     /* The message of the day, all of it, a screen at a time. */
-    q_set("MOTD");
+    q_req(RQ_GET);
+    q_add("motd");
     r_each = motd_line;
     skip = 0;
     if (net_req() == R_OK && txt_y > 20)
@@ -627,12 +627,15 @@ names:
         txt_putc(13);
         keyed = 0;
         if (cfg_key[0] && !auth_none) {
-            /* Stay signed in: the key kept for this computer answers the password */
+            /* Stay signed in: the key kept for this computer signs in with the name */
             strcpy(name, cfg_user);
             say("Signing in as ");
             sayln(name);
             keyed = 1;
-            q_set("USER");
+            q_req(RQ_SIGNIN);
+            q_add(name);
+            q_add("key=");
+            q_cat(cfg_key);
             goto user;
         }
         sayln("Type your name, or new to sign up.");
@@ -654,37 +657,51 @@ names:
                 return k == 2 ? 1 : 3;
             if (!k || !name[0])
                 continue;
-            q_set(auth_none ? "HELO" : "REG");
+            q_req(RQ_REGISTER);
         } else
-            q_set(auth_none ? "HELO" : "USER");
-user:
+            q_req(RQ_SIGNIN);
         q_add(name);
+user:
         in = dialogue();
         if (in >= 2)
             return in == 2 ? 1 : 3;
         if (net_lost)
             goto lost;
-        if (!in && keyed == 2 && r_final && strncmp(r_final, "ERR NOKEY", 9) == 0) {
+        if (!in && auth_none && r_final && err_is(r_final, "NOPLAYER")) {
+            /* a server that asks for no password: a name with no account signs up */
+            q_req(RQ_REGISTER);
+            q_add(name);
+            in = dialogue();
+            if (in >= 2)
+                return in == 2 ? 1 : 3;
+            if (net_lost)
+                goto lost;
+        }
+        if (!in && keyed && r_final && err_is(r_final, "NOKEY")) {
             /* the key was refused (signed out elsewhere, or the password changed): forgotten, and the
                password asked for as usual */
             cfg_key[0] = 0;
             cfg_changed = 1;
             keyed = 0;
-            q_set("USER");
+            q_req(RQ_SIGNIN);
+            q_add(name);
             goto user;
         }
-        if (!in && !(r_final && strncmp(r_final, "ERR STATE", 9) == 0))
-            continue;                   /* (ERR STATE: signed in already, on this connection) */
-        if (keyed == 2) {
+        if (!in && !(r_final && err_is(r_final, "STATE")))
+            continue;                   /* (ERROR STATE: signed in already, on this connection) */
+        if (keyed) {
             if (!cfg_stay) {            /* (the setting turned off since: this computer's key forgotten) */
-                q_set("KEY DEL");
+                q_req(RQ_KEY);
+                q_add("DELETE");
                 net_req();
                 cfg_key[0] = 0;
                 cfg_changed = 1;
             }
         } else if (cfg_stay && !auth_none) {
             /* the first sign-in with the password gets the key, which is kept instead of the password */
-            q_set("KEY NEW " MACHINE_LABEL);
+            q_req(RQ_KEY);
+            q_add("NEW");
+            q_add(MACHINE_LABEL);
             if (net_req() == R_OK && r_final[2]) {
                 strncpy(cfg_key, r_final + 3, sizeof cfg_key - 1);
                 strcpy(cfg_user, name);
@@ -693,7 +710,7 @@ user:
         }
         strcpy(me, name);
         prefs_load();
-        /* The time signed in starts from 0m; the lobby's first poll asks the parlor for it (TIM). */
+        /* The time signed in starts from 0m; the lobby's first poll asks the parlor for it (TIME). */
         memset(clk_t, 0, 3);
         clk_tim_off = 0;
         clk_tim_at = 0xFF;

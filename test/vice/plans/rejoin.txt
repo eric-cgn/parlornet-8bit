@@ -1,0 +1,62 @@
+# Leaving a table and coming back, with the lobby's Refresh, a line of chat and signing out. Signed up, a Reversi
+# table against the bot (as end_reversi.txt makes it), then RUN/STOP back to the lobby, where the table is in
+# Your games (rj_lobby). Its row opens the table again, which reads the table from the start (rj_back). A
+# line said in the chat view shows there and on the board (rj_chat, rj_board). Refresh reads the lobby again
+# (rj_refresh), and Sign out asks first, then the name prompt comes back (rj_out).
+waittitle 6000
+title 3600
+set cfg_tutor 1
+waittext ParlorNet: connect 600
+type P
+waittext Name: 4800
+type new\r
+waittext want 300
+type remy\r
+waittext password 600
+type Swordfish 1997\r
+waittext again 600
+type Swordfish 1997\r
+wait 400
+click 200
+wait 200
+click 8
+wait 200
+click 0
+wait 200
+wait 2400
+settle
+snap rj_table
+key esc
+wait 600
+settle
+snap rj_lobby
+click 0
+wait 1800
+settle
+snap rj_back
+oa T
+wait 120
+type Hello again from the C64.\r
+wait 600
+settle
+snap rj_chat
+key esc
+wait 600
+settle
+snap rj_board
+key esc
+wait 600
+settle
+click 201
+wait 1200
+settle
+snap rj_refresh
+click 203
+wait 300
+settle
+snap rj_sign_out_dialog
+wait 60
+type y
+wait 1800
+snap rj_out
+exit

@@ -65,10 +65,10 @@ void serial_open(void);
 const char *line_desc(void);
 
 /* The reply reader (net.c): read a page of a reply, lines from ser_get into sr_buf, at most sr_max bytes,
-   each ended by a 0, until a final line (OK, ERR, ASK, or a modem's NO CARRIER) or the CNT that ends a page
-   has ended, or with sr_any any line, or until sr_ticks ticks pass with no byte (sr_gap ticks once part of
-   the page has come). Returns the bytes stored; sr_final is the last line's first letter (O, E, A, N, or C
-   for CNT) or 0. It must keep up with the line at its full speed, so on the 6502 machines it is
+   each ended by a 0, until a final line (OK, ERROR, ASK, or a modem's NO CARRIER) or the MORE that ends a
+   part has ended, or with sr_any any line, or until sr_ticks ticks pass with no byte (sr_gap ticks once part of
+   the page has come). A TAB is kept. Returns the bytes stored; sr_final is the last line's first letter (O, E,
+   A, N, or M for MORE) or 0. It must keep up with the line at its full speed, so on the 6502 machines it is
    assembly shared by both (src/common/6502/reply.inc, which each sys.s includes); a machine on another
    processor writes its own. */
 unsigned int ser_reply(void);
@@ -241,8 +241,8 @@ extern unsigned char signin_note;
 extern unsigned int ticks;
 void tick_poll(void);
 
-/* The time signed in, from 0 when sign-in completes, shown in whole minutes: the seconds the parlor gave (TIM,
-   asked by clk_sync about every 32 seconds), counted on between by the ticks. TIM's secs more than 30 seconds
+/* The time signed in, from 0 when sign-in completes, shown in whole minutes: the seconds the parlor gave (TIME,
+   asked by clk_sync about every 32 seconds), counted on between by the ticks. TIME's secs more than 30 seconds
    over the program's own count are not taken. On the 6502 machines this is assembly shared by both
    (src/common/6502/clock.inc and clockvars.inc). */
 extern unsigned char clk_t[3];          /* seconds */
@@ -252,7 +252,7 @@ void __fastcall__ clk_set(const char *secs);   /* from decimal seconds */
 unsigned char clk_min(void);            /* the minutes within the hour, which change once a minute */
 const char *clk_text(void);             /* whole minutes ("5m", "1h 5m"), right-aligned in 8 characters (clk_buf) */
 extern char clk_buf[9];
-void clk_sync(void);                    /* TIM, when 32 seconds have turned over */
+void clk_sync(void);                    /* TIME, when 32 seconds have turned over */
 extern unsigned char clk_tim_off, clk_tim_at;
 void clk_show(void);                    /* at the right end of the graphics title row, when it changed */
 
