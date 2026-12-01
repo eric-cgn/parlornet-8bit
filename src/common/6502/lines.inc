@@ -5,7 +5,7 @@
 
         .importzp       ptr3
         .import         _w, _wn, _w_sep, _q, _q_room, _rp_names
-        .export         _words, _q_cat, _q_add, _q_words, _q_kinds, _rp_find, _err_text
+        .export         _words, _q_cat, _q_add, _q_fields, _q_kinds, _rp_find, _err_text
 
 ; unsigned char words(char *s): the fields of the line, cut at w_sep in place, in w[]; their number in wn. An
 ; empty field stays, and an empty line has none.
@@ -101,29 +101,26 @@ _q_add:
         pla
         jmp     _q_cat
 
-; void q_words(const char *s): a TAB, then s with each space a TAB.
-_q_words:
+; void q_fields(const char *s): a TAB, then s as it is, each TAB in it left a TAB.
+_q_fields:
         sta     ptr1
         stx     ptr1+1
         jsr     q_end
         cpx     #127
-        bcs     qw_dn
+        bcs     qf_dn
         lda     #9
         sta     _q,x
         inx
         ldy     #0
-qw_lp:  lda     (ptr1),y
-        beq     qw_dn
+qf_lp:  lda     (ptr1),y
+        beq     qf_dn
         cpx     #127
-        bcs     qw_dn
-        cmp     #' '
-        bne     :+
-        lda     #9
-:       sta     _q,x
+        bcs     qf_dn
+        sta     _q,x
         inx
         iny
-        bne     qw_lp
-qw_dn:  lda     #0
+        bne     qf_lp
+qf_dn:  lda     #0
         sta     _q,x
         rts
 

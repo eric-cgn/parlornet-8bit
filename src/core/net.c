@@ -301,16 +301,16 @@ void __fastcall__ q_num(unsigned int n)
 }
 
 #ifndef NET_ASM
-/* The words of a move, each a field of its own: a TAB, then s with each space made a TAB. */
-void __fastcall__ q_words(const char *s)
+/* A move's fields as the wire has them: a TAB, then s exactly as it is. A TAB in s stays a TAB, since the
+   caller put it there between two fields (net.h). */
+void __fastcall__ q_fields(const char *s)
 {
     static unsigned char n;
-    static char c;
     n = strlen(q);
     if (n < LINE_MAX)
         q[n++] = 9;
-    while ((c = *s++) != 0 && n < LINE_MAX)
-        q[n++] = c == ' ' ? 9 : c;
+    while (*s && n < LINE_MAX)
+        q[n++] = *s++;
     q[n] = 0;
 }
 

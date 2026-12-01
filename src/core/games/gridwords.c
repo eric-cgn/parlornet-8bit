@@ -236,11 +236,11 @@ static void build(void)
         else
             --x;
     }
-    strcpy(tok, "PLAY ");
+    strcpy(tok, "PLAY\t");
     strcat(tok, utoa10(x + 1));
-    strcat(tok, " ");
+    strcat(tok, "\t");
     strcat(tok, utoa10(y + 1));
-    strcat(tok, down ? " V " : " H ");
+    strcat(tok, down ? "\tV\t" : "\tH\t");
     while (x < N && y < N && n < 36) {
         c = tile[y][x];
         if (c) {
@@ -384,7 +384,7 @@ static void gw_click(unsigned char id)
             redraw();
             break;
         }
-        strcpy(b, "EXCH ");
+        strcpy(b, "EXCH\t");
         for (i = 0; i < nrack; ++i)
             if (swap_marks & (1 << i)) {
                 unsigned char n = strlen(b);
