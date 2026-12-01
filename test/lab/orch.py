@@ -2,7 +2,9 @@
 """The lab's orchestrator: when the MAME runner asks (xchg/need: "GAME NAME PASSWORD"), it signs in to the
 lab parlor as that player on a connection of its own, reads the board of the player's running table with its
 legal moves, and writes the runner's next steps (xchg/steps.txt): clicks on the targets that make one
-legal move, as the Apple program numbers them (the C64 program numbers them the same). A game's name with + after
+legal move, as the programs have them (the C64 and the Apple IIe and IIgs programs all have the same grids). A
+click names a grid by its id and, for a board, the cell in it, row by row ("click 1 19" is the 20th square of a
+board that is the grid 1); a button is a grid of one cell and needs only its id. A game's name with + after
 it (ckplay+) plays on until the game is over, where the name alone stops after a few moves. Runs until killed.
 usage: orch.py XCHG_DIR [port]"""
 import os
@@ -104,6 +106,32 @@ def one(v, tag):
     return ([l[1:] for l in v if l[0] == tag] or [[]])[0]
 
 
+def bgcell(p, seat, left):
+    """The grid and cell of a Backgammon point on the screen. The points are four grids of six cells, the two
+    halves on either side of the bar in the bottom row (the ids 0 and 1) and the top row (2 and 3), and the cells
+    run from left to right. The player's home is at the bottom (the view of seat 1 is turned), and on the right
+    unless the board is mirrored (left)."""
+    d = 25 - p if seat == 1 else p
+    top = d >= 13
+    c = d - 13 if top else 12 - d
+    g = c if c < 6 else c + 1
+    if left:
+        g = 13 - g
+    h = g > 6
+    return "%d %d" % (top * 2 + h, g - ((8 if left else 7) if h else (1 if left else 0)))
+
+
+def bg_click(c, name, p, seat):
+    """A click on the point p (25 the bar, 26 the tray), for the board's own mirroring."""
+    if p in (25, 26):
+        return "click %d" % p
+    left = False
+    for ln in c.req("PREFS", "GET", "bghome"):
+        if len(ln) > 2 and ln[1] == "bghome":
+            left = ln[2][:1] == "l"
+    return "click " + bgcell(p, seat, left)
+
+
 def moves(v):
     """The legal moves of a board (its M lines), each as its tokens joined by a space."""
     return [" ".join(l[1:]) for l in v if l[0] == "M"]
@@ -122,6 +150,18 @@ def view(name, pw, typ):
                 raise
 
 
+def ckclick(sq, seat):
+    """A click on the dark square sq of Checkers: the grid is its row on the screen (0 at the top) and the cell
+    is the place in the row, left to right. Seat 1 sees the board as it is numbered, the others turned round."""
+    s = sq if seat == 1 else 33 - sq
+    return "click %d %d" % ((s - 1) // 4, (s - 1) % 4)
+
+
+def size_of(v):
+    """The size of a board (its BRD line), 8 when it has none."""
+    return int((one(v, "BRD") or ["8"])[0])
+
+
 def steps_for(game, name, pw):
     if game == "rv" and STATE.get("nmax"):
         # rv+: our moves (the first legal square) until the game is over
@@ -135,14 +175,14 @@ def steps_for(game, name, pw):
         if turn != "0" or not m:
             return ["wait 200", again]
         sq = m[0]
-        return ["click %d" % ((int(sq[1:]) - 1) * 16 + ord(sq[0]) - 97), "wait 300", again]
+        return ["click 1 %d" % ((int(sq[1:]) - 1) * size_of(v) + ord(sq[0]) - 97), "wait 300", again]
     if game == "rv":
         t, v = view(name, pw, "reversi")
         m = moves(v)
         if not m:
             return ["wait 300"]
         sq = m[0]
-        return ["click %d" % ((int(sq[1:]) - 1) * 16 + ord(sq[0]) - 97), "wait 400"]
+        return ["click 1 %d" % ((int(sq[1:]) - 1) * size_of(v) + ord(sq[0]) - 97), "wait 400"]
     if game == "bg":
         t, v = view(name, pw, "backgammon")
         q = (one(v, "Q") or [""])[0]
@@ -152,8 +192,8 @@ def steps_for(game, name, pw):
             return ["click 30", "wait 300"]
         if q == "move" and m:
             a, b = m[0].split("-")
-            return ["click %d" % (25 if a == "bar" else int(a)), "wait 60",
-                    "click %d" % (26 if b == "off" else int(b)), "wait 400"]
+            return [bg_click(signed_in(name, pw), name, 25 if a == "bar" else int(a), 0), "wait 60",
+                    bg_click(signed_in(name, pw), name, 26 if b == "off" else int(b), 0), "wait 400"]
         if q == "move":
             return ["click 30", "wait 400"]
         return ["wait 300"]
@@ -172,7 +212,9 @@ def steps_for(game, name, pw):
         if q != "move" or not m:
             return ["wait 300", again]
         a, b = m[0].split("-")
-        out = ["click %d" % (25 if a == "bar" else int(a)), "wait 60", "click %d" % (26 if b == "off" else int(b))]
+        c = signed_in(name, pw)
+        out = [bg_click(c, name, 25 if a == "bar" else int(a), 0), "wait 60",
+               bg_click(c, name, 26 if b == "off" else int(b), 0)]
         for k in range(1, 31):
             out += ["wait 3", "snap %s%02d" % (game[6:], k)]
         return out + ["wait 300"]
@@ -217,8 +259,9 @@ def steps_for(game, name, pw):
                 hits = []
             a, b = (hits or m)[0].split("-")
             STATE["steps"] = STATE.get("steps", 0) + 1
-            return ["click %d" % (25 if a == "bar" else int(a)), "wait 60",
-                    "click %d" % (26 if b == "off" else int(b)), "wait 400", again]
+            c = signed_in(name, pw)
+            return [bg_click(c, name, 25 if a == "bar" else int(a), seat), "wait 60",
+                    bg_click(c, name, 26 if b == "off" else int(b), seat), "wait 400", again]
         if q == "move":
             return ["click 30", "wait 400", again]
         return ["wait 300", again]
@@ -237,7 +280,7 @@ def steps_for(game, name, pw):
             return ["wait 240", again]
         m = moves(v)
         if STATE.get("steps", 0) >= STATE.get("want", 6) and q == "move":
-            return ["click %d" % int(m[0].replace("x", "-").split("-")[0]), "wait 90"] if m else []
+            return [ckclick(int(m[0].replace("x", "-").split("-")[0]), seat), "wait 90"] if m else []
         j = [l for l in v if l[0] == "J"]
         if q == "done":
             return ["click 40", "wait 300", again]
@@ -246,8 +289,8 @@ def steps_for(game, name, pw):
             import re
             a, b = [int(x) for x in re.split("[-x]", caps[0])[:2]]
             STATE["steps"] = STATE.get("steps", 0) + 1
-            st = [] if j else ["click %d" % a, "wait 60"]
-            return st + ["click %d" % b, "wait 300", again]
+            st = [] if j else [ckclick(a, seat), "wait 60"]
+            return st + [ckclick(b, seat), "wait 300", again]
         return ["wait 240", again]
     if game in ("cfplay", "rtplay"):
         typ = "cannonfire" if game == "cfplay" else "rummytile"
@@ -300,7 +343,7 @@ def steps_for(game, name, pw):
         st = []
         if best:
             for i in best[1]:
-                st += ["click %d" % (110 + i), "wait 30"]
+                st += ["click %d %d" % (110 + i // 13, i % 13), "wait 30"]
             st += ["click 203", "wait 300"]
             if not STATE.get("snapped"):
                 STATE["snapped"] = 1
@@ -327,11 +370,12 @@ def steps_for(game, name, pw):
                 STATE["placed"] = k + 1
                 a, b = m[0 if k == 0 else len(m) // 2].split("-")
                 ids = [(int(s[1:]) - 1) * 10 + ord(s[0]) - 97 for s in (a, b)]
-                return ["click %d" % ids[0], "wait 60", "click %d" % ids[1], "wait 300"] +                     (["snap nc_placing"] if k == 1 else []) + [again]
+                return ["click 1 %d" % ids[0], "wait 60", "click 1 %d" % ids[1], "wait 300"] + \
+                    (["snap nc_placing"] if k == 1 else []) + [again]
             if n and k == 2:
                 STATE["placed"] = 3
                 a = m[len(m) // 3].split("-")[0]
-                return ["click %d" % ((int(a[1:]) - 1) * 10 + ord(a[0]) - 97), "wait 120", "snap nc_mark",
+                return ["click 1 %d" % ((int(a[1:]) - 1) * 10 + ord(a[0]) - 97), "wait 120", "snap nc_mark",
                         "click 100", "wait 300", again]
             if n:
                 return ["click 100", "wait 300", again]
@@ -345,12 +389,12 @@ def steps_for(game, name, pw):
         STATE["steps"] = STATE.get("steps", 0) + 1
         if game == "ncplay":
             sh = m[(STATE["steps"] * 37) % len(m)]
-            return ["click %d" % ((int(sh[1:]) - 1) * 10 + ord(sh[0]) - 97), "wait 300", again]
+            return ["click 1 %d" % ((int(sh[1:]) - 1) * 10 + ord(sh[0]) - 97), "wait 300", again]
         bw = STATE.setdefault("bw", 5)
         ln = m[(STATE["steps"] * 7) % len(m)]
         a, b = ln.split("-")
         ids = [(int(s[1:]) - 1) * (bw + 1) + ord(s[0]) - 97 for s in (a, b)]
-        return ["click %d" % ids[0], "wait 60", "click %d" % ids[1], "wait 300", again]
+        return ["click 1 %d" % ids[0], "wait 60", "click 1 %d" % ids[1], "wait 300", again]
     if game in ("mcplay", "frplay"):
         # Play until WANT moves of ours: mancala the first legal pit, five in a row a point next to the
         # center's stones (a short row of our own, across); then no steps.
@@ -368,7 +412,7 @@ def steps_for(game, name, pw):
         STATE["steps"] = STATE.get("steps", 0) + 1
         if game == "mcplay":
             m = moves(v)
-            return ["click %s" % m[len(m) // 2], "wait 300", again]
+            return ["click 1 %d" % (int(m[len(m) // 2]) - 1), "wait 300", again]
         taken = set()
         for l in v:
             if l[0] == "P":
@@ -378,7 +422,7 @@ def steps_for(game, name, pw):
         for (x, y) in [(5 + k, 7), (5 + k, 6), (5 + k, 8), (4, 4 + k), (10, 4 + k)] + \
                 [(a, b) for a in range(15) for b in range(15)]:
             if (x, y) not in taken:
-                return ["click %d" % (y * 15 + x), "wait 300", again]
+                return ["click 1 %d" % (y * 15 + x), "wait 300", again]
         return []
     if game == "gwhover":
         # point at the square left of a played tile (a blank if there is one), then Right onto it
@@ -393,7 +437,7 @@ def steps_for(game, name, pw):
         if not tiles:
             return []
         x, y, _ = tiles[0]
-        return ["point %d" % (y * 15 + x - 1), "wait 10", "arrows R", "wait 60"]
+        return ["point 1 %d" % (y * 15 + x - 1), "wait 10", "arrows R", "wait 60"]
     if game == "gwlay":
         # Find the best-scoring play of 1-3 rack tiles the way the Apple lays them (a start square, then
         # the letters fill the empty squares along the line) and return the clicks and keys that lay it
@@ -456,9 +500,9 @@ def steps_for(game, name, pw):
         if not best:
             return ["wait 30"]
         pts, sx, sy, down, word = best
-        st = ["click %d" % (sy * 15 + sx), "wait 30"]
+        st = ["click 1 %d" % (sy * 15 + sx), "wait 30"]
         if down:
-            st += ["click %d" % (sy * 15 + sx), "wait 30"]
+            st += ["click 1 %d" % (sy * 15 + sx), "wait 30"]
         for ch in word:
             st += ["type " + ch.lower(), "wait 90"]
         return st + ["wait 60"]
@@ -470,7 +514,7 @@ def steps_for(game, name, pw):
         rack = one(v, "R")[0]
         tiles = [l for l in v if l[0] == "X"]
         if game == "gwswap":
-            return ["click 234", "wait 60", "click 225", "wait 60", "click 226", "wait 60", "click 234", "wait 600"]
+            return ["click 234", "wait 60", "click 2 0", "wait 60", "click 2 1", "wait 60", "click 234", "wait 600"]
         if game == "gwpass" and STATE.get("nmax"):
             # gwpass+: pass on each of our turns until the game is over
             again = "need gwpass+ %s %s" % (name, pw)
@@ -489,8 +533,8 @@ def steps_for(game, name, pw):
                 for p in itertools.permutations(letters, n):
                     w = "".join(p)
                     if c.req("CHECK", t, "PLAY", 8, 8, "H", w)[-1][0] == "OK":
-                        return ["click 112", "wait 30", "type " + w.lower(), "wait 120", "key ret", "wait 600"]
-        return ["click 234", "wait 60", "click 225", "wait 30", "click 234", "wait 600"]
+                        return ["click 1 112", "wait 30", "type " + w.lower(), "wait 120", "key ret", "wait 600"]
+        return ["click 234", "wait 60", "click 2 0", "wait 30", "click 234", "wait 600"]
     return ["wait 60"]
 
 
@@ -498,7 +542,11 @@ def main():
     while True:
         p = os.path.join(X, "need")
         if os.path.exists(p):
-            words = open(p).read().split()
+            text = open(p).read()
+            if not text.endswith("\n"):
+                time.sleep(0.05)         # (the runner is still writing it)
+                continue
+            words = text.split()
             os.remove(p)
             plus = words[0].endswith("+")
             if plus:

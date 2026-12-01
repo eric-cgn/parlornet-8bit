@@ -44,9 +44,11 @@ PY
 # where the runner finds the program (its first bytes) and the pointer's targets (the link map)
 {
 	printf 'sig %s\n' "$(head -c 4 "$ROOT/build/gs/parlor.main" | od -An -tx1 | tr -d ' \n')"
-	for s in t_n t_cur t_id; do
+	for s in t_n t_cur t_c t_r t_id; do
 		printf '%s %s\n' "$s" "$(grep -o "_$s  *[0-9A-F]*" "$ROOT/build/gs/parlor.map" | head -1 | awk '{print $2}')"
 	done
+	# t_rc comes just before t_id in memory (32 bytes each); the map lists only the variables other files use
+	printf 't_rc %X\n' $(( 0x$(grep -o "_t_id  *[0-9A-F]*" "$ROOT/build/gs/parlor.map" | head -1 | awk '{print $2}') - 32 ))
 } > "$XCHG/addr.txt"
 # the modem line's speed, which MAME reads at reset: 9600 baud (at 19200 MAME's IIgs loses incoming packets)
 cat > "$OUTDIR/cfg/apple2gs.cfg" <<'CFG'

@@ -140,10 +140,11 @@ static void db_draw(void)
         spr_col[2] = mono ? C_WHITE : C_YELLOW;
         ui_ink(F_WHITE, F_BLACK);
         for (j = 0; j <= bh; ++j)
-            for (i = 0; i <= bw; ++i) {
+            for (i = 0; i <= bw; ++i)
                 dot(i, j);
-                ui_target((dpx(i) + 1) / 2, dpy(j) + 1, sx * 4 - 1, sy * 4, j * (bw + 1) + i);
-            }
+        /* each dot's cell is as wide and tall as the spacing, with the dot in its middle (the first starts left
+           of the screen's edge, where a position wraps round) */
+        ui_grid(DX * 2 - sx, dpy(0) + 1 - sy * 4, sx * 2, sy * 8, bw + 1, bh + 1, G_DOTS);
     }
     for (j = 0; j < bh; ++j)
         for (i = 0; i < bw; ++i)

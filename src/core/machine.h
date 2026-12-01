@@ -138,26 +138,44 @@ void ui_textn(unsigned char x, unsigned char y, const char *s, unsigned char w);
 void ui_box(unsigned int px, unsigned char y, unsigned int w, unsigned char h);  /* an outline, in pixels */
 extern unsigned char hg_xor;            /* 1: ui_box flips the pixels it draws, so a second one takes it away */
 extern unsigned char ui_unlit;          /* 1: buttons and the keys in text are drawn unlit (the command line) */
-void ui_button(unsigned char x, unsigned char y, const char *s, unsigned char id);   /* and its target */
+void ui_button(unsigned char x, unsigned char y, const char *s, unsigned char id);   /* and its grid of one cell */
 void ui_button_draw(unsigned char x, unsigned char y, const char *s);  /* without a target */
 void ui_cls(void);                     /* clear the screen and the targets */
 void ui_status(const char *s);         /* the status line (STATUS_Y) */
 void ui_msg(const char *s);            /* the message line (MSG_Y) */
 
-/* Targets: what the pointer can rest on and click. A target has its center (pixel x / 2, line y), half its
-   width and height, and an id the screen chose (a game's square, a button). The arrows (and a joystick) move
-   the pointer to the nearest target that way; Return (or a button) clicks it. */
-#define MAXT 250
-extern unsigned char t_n, t_cur;
-extern unsigned char t_x[MAXT], t_y[MAXT], t_hw[MAXT], t_hh[MAXT], t_id[MAXT];
+/* Targets: what the pointer can rest on and click. Every target is a grid, and a button is a grid of one cell.
+   A grid has its left edge in half columns (a half column is half a character's width: 3.5 pixels on the
+   Apple II, 4 on the C64) and its top edge in lines, the width and height of one cell in the same units, its
+   columns and rows (up to 15 each), and an id the screen chose (a button's own, or one for a board). The table
+   holds MAXE of them. A grid with no columns is out of use. A click or a pointer on a grid says which cell: the
+   column in t_c and the row in t_r, and the pointer's grid is entry t_cur of the table. The arrows (and a
+   joystick) move the pointer from cell to cell, and at a grid's edge to the nearest other target that way;
+   Return (or a button) clicks it. */
+#define MAXE 32
+extern unsigned char t_n, t_cur, t_c, t_r;
+extern unsigned char t_x[MAXE], t_y[MAXE], t_w[MAXE], t_h[MAXE], t_rc[MAXE], t_id[MAXE];
+extern unsigned char t_hx, t_hy;        /* the middle of the current cell (ui_where) */
 void ui_targets_clear(void);
-unsigned char ui_target(unsigned char x2, unsigned char y, unsigned char hw, unsigned char hh,
-                        unsigned char id);
-unsigned char ui_find(unsigned char id);   /* the index of the target with this id, or 255 */
-/* (src/common/ui_targets.c) the target nearest the current one in the direction of an arrow key, or 255, for
-   the machine's ui_poll. */
+unsigned char ui_grid(unsigned char x, unsigned char y, unsigned char w, unsigned char h, unsigned char cols,
+                      unsigned char rows, unsigned char id);   /* the entry, or 255 when the table is full */
+unsigned char ui_target(unsigned char x, unsigned char y, unsigned char w, unsigned char h,
+                        unsigned char id);                      /* a grid of one cell */
+void ui_cols(unsigned char i, unsigned char n);   /* entry i's columns (0: out of use) */
+unsigned char ui_find(unsigned char id);   /* the first entry with this id, or 255 */
+/* (src/common/ui_targets.c) the entry with the point (half columns, lines) in a cell of it, the cell in
+   t_c and t_r, or 255; the entry's current cell set (kept inside the grid) and its middle worked out; the cell
+   in the direction of an arrow key (the entry, with its cell in t_c and t_r, or 255), for the machine's
+   ui_poll. ui_tie 1 makes the later of two cells as near the nearest. */
+unsigned char ui_hit(unsigned char hx, unsigned char y);
+void ui_cell(unsigned char i, unsigned char c, unsigned char r);
+void ui_where(void);
 unsigned char __fastcall__ ui_nearest(unsigned char key);
-void __fastcall__ ui_point(unsigned char i);    /* move the pointer to target i */
+extern unsigned char ui_tie;
+/* Where the pointer is, as one number that changes when it moves to another cell or target (0xFFFF: on none). */
+#define UI_AT() (t_cur < t_n ? (unsigned int)t_cur << 8 | t_r << 4 | t_c : 0xFFFF)
+void __fastcall__ ui_point(unsigned char i);    /* move the pointer to the first cell of entry i */
+void ui_point_cell(unsigned char i, unsigned char c, unsigned char r);   /* ... or to a cell of it */
 
 /* The pointer: a drawn arrow on the Apple II, a sprite on the C64. Hide it before drawing under it, show it
    after (on the C64 these do little, since a sprite is not in the bitmap). */
@@ -165,8 +183,9 @@ void ui_hide(void);
 void ui_show(void);
 
 /* Input on the graphics screen: a key (the arrows move the pointer and are not returned), U_CLICK when a
-   target is clicked (ui_clicked is its id), or 0 when nothing happened. A key with the command key comes
-   with U_OA set (U_OA | key). ui_poll also keeps the pointer and the time signed in (clk_show) up to date. */
+   target is clicked (ui_clicked is its id, t_c and t_r its cell), or 0 when nothing happened. A key with the
+   command key comes with U_OA set (U_OA | key). ui_poll also keeps the pointer and the time signed in
+   (clk_show) up to date. */
 #define U_CLICK 0xFF
 #define U_OA    0x80
 extern unsigned char ui_clicked;
@@ -192,8 +211,8 @@ void ui_wait_key(void);                 /* until a key */
    same file, sees those variables, and goes into the game's overlay. A draw file provides the static
    functions the rules file names in its first comment (NAME_draw always, which draws the table, everything
    when g_full is 1 and otherwise only what changed; and for some games a few more, such as Backgammon's
-   mark or Cannon Fire's cf_event), and makes the targets with the ids that comment gives, so that the
-   lab's plans and the orchestrator click the same ids on every machine. It may use everything declared here,
+   mark or Cannon Fire's cf_event), and makes the grids with the ids that comment gives, so that the
+   lab's plans and the orchestrator click the same grids and cells on every machine. It may use everything declared here,
    game.h's g_ variables and functions (the seats, whose turn, the legal moves m_tok and m_has), and its
    machine's own drawing code and pictures. It draws only in the game's area (GAME_TOP to MSG_Y) and the
    players' panels there. */

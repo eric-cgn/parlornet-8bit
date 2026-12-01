@@ -85,7 +85,7 @@ snap tu_16
 key esc
 wait 60
 settle
-click 5
+click 0 5
 settle
 snap tu_17
 key esc

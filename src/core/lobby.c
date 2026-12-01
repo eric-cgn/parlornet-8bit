@@ -284,7 +284,7 @@ static void draw_lobby(void)
         strcpy(b, "v ");
         strcat(b, t->who);
         entry(nice_name(t->type), b, t->open ? "waiting" : game_for(t->type) ? "playing" : "(web)");
-        ui_target(MID_X2, row * 8 + 4, MID_X2, 4, ID_TAB + i);
+        ui_target(0, row * 8, 80, 8, ID_TAB + i);
         ++row;
     }
     if (!n && !first) {
@@ -298,7 +298,7 @@ static void draw_lobby(void)
         strcpy(b, "from ");
         strcat(b, v->from);
         entry(nice_name(v->type), b, 0);
-        ui_target(MID_X2, row * 8 + 4, MID_X2, 4, ID_ACC + i);
+        ui_target(0, row * 8, 80, 8, ID_ACC + i);
         ++row;
     }
     for (i = 0, t = tabs; i < ntab; ++i, ++t) {
@@ -310,7 +310,7 @@ static void draw_lobby(void)
     }
     if (list_line("The tutorial")) {
         ui_text(1, row * 8, "Tic Tac Toe, how every game works");
-        ui_target(MID_X2, row * 8 + 4, MID_X2, 4, ID_TUTOR);
+        ui_target(0, row * 8, 80, 8, ID_TUTOR);
         ++row;
     }
     if (first || next)

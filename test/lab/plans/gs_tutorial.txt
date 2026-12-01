@@ -90,7 +90,7 @@ settle
 snap gs_tu_16
 key esc
 wait 60
-click 5
+click 0 5
 settle
 snap gs_tu_17
 key esc

@@ -73,10 +73,8 @@ static void mc_draw(void)
         hg_fg = C_BLACK;
         hg_bg = wood();
         hgr_color();
-        for (k = 1; k <= 6; ++k) {
-            place(me * 7 + k - 1);
-            ui_target(at_x * 4 + 8, at_y + 12, 8, 12, k);
-        }
+        place(me * 7);
+        ui_grid(at_x * 2, at_y, 8, 24, 6, 1, G_PITS);
     }
     was = shown_last;
     shown_last = last_seat < 2 ? last_seat * 7 + last_pit - 1 : 255;

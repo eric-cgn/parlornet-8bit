@@ -80,9 +80,8 @@ static void rv_draw(void)
                 hg_y = y0 + y * CH + 5;
                 hgr_char(y < 9 ? '1' + y : '0');
             }
-            for (x = 0; x < size; ++x)
-                ui_target((x0 + x * CW) * 7 / 2 + 5, y0 + y * CH + CH / 2 - 1, 5, CH / 2, y * 16 + x);
         }
+        ui_grid(x0 * 2, y0 - 1, CW * 2, CH, size, size, G_BOARD);       /* (the pointer on a square's middle line less one) */
     }
     sq[2] = 0;
     for (y = 0; y < size; ++y)

@@ -67,7 +67,7 @@ static unsigned char clk_seat, have_clk;
 static unsigned long clk_secs;
 static unsigned int clk_at;
 static char gtype[16];
-static unsigned char hover_at = 255;
+static unsigned int hover_at = 0xFFFF;
 static unsigned char g_ovl;             /* the game's overlay, which is its help's number too */
 static unsigned char fresh;             /* a view has come since the offers were looked at */
 static unsigned char offer_away;        /* an offer's dialog was put away unanswered (Esc) */
@@ -417,7 +417,7 @@ static void frame_lit(void)
 
 static void draw_all(void)
 {
-    unsigned char keep = t_cur < t_n ? t_id[t_cur] : 255;
+    unsigned char keep = t_cur < t_n ? t_id[t_cur] : 255, kc = t_c, kr = t_r, e;
     ui_cls();
     g_title();
     g_full = 1;
@@ -428,11 +428,11 @@ static void draw_all(void)
     g_full = 0;
     frame_buttons();
     show_status();
-    if (keep != 255 && ui_find(keep) != 255)
-        ui_point(ui_find(keep));
+    if (keep != 255 && (e = ui_find(keep)) != 255)
+        ui_point_cell(e, kc, kr);
     else
         ui_point(0);
-    hover_at = t_cur;
+    hover_at = UI_AT();
     if (chat_on)
         chat_show();
     else
@@ -1024,6 +1024,7 @@ unsigned char table_play(unsigned int id)
     g_over = 0;
     g_started = 0;
     ui_retkey = 0;
+    ui_tie = 0;
     chat_n = chat_on = chat_run = in_view = board_in = 0;
     ev_n = 0;
     ev_mode = 0;
@@ -1066,8 +1067,8 @@ unsigned char table_play(unsigned int id)
             offer_look();
         }
         k = ui_poll();
-        if (t_cur != hover_at) {        /* the pointer moved: what Return would do there */
-            hover_at = t_cur;
+        if (UI_AT() != hover_at) {      /* the pointer moved: what Return would do there */
+            hover_at = UI_AT();
             chat_run = 0;
             hint();
         }

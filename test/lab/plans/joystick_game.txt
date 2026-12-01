@@ -22,6 +22,7 @@ type Swordfish 1997\r
 waittext again 600
 type Swordfish 1997\r
 wait 600
+point 200
 joy 16
 wait 200
 where
@@ -42,7 +43,7 @@ joy 16
 wait 900
 where
 snap jg_board
-point 0
+point 1
 joy 8
 joy 8
 joy 8

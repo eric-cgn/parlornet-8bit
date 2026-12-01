@@ -1,10 +1,12 @@
 /* ParlorNet: Reversi (docs/types/reversi-1.md). The view's R lines give the board, C the disc counts; a move
    is a square, a column letter and a row number. The machine draws the board (draw/reversi.c, included
-   below: rv_draw) from size, board and count, and makes each square a target, its id row * 16 + column. */
+   below: rv_draw) from size, board and count,and makes the board a grid of squares, G_BOARD, the cell t_r * size + t_c. */
 #include <string.h>
 #include "machine.h"
 #include "net.h"
 #include "game.h"
+
+#define G_BOARD 1                       /* the board's grid, size by size squares */
 
 static unsigned char size;
 static char board[10][11];              /* rows of '.', '0', '1' */
@@ -36,11 +38,11 @@ static void rv_line(void)
 
 static char sq[4];
 
-/* The square with this target id, as its name ("d3"), in sq. */
-static void sq_of(unsigned char id)
+/* The square the pointer is on, as its name ("d3"), in sq. */
+static void sq_of(void)
 {
-    unsigned char y = id >> 4;
-    sq[0] = 'a' + (id & 15);
+    unsigned char y = t_r;
+    sq[0] = 'a' + t_c;
     if (y < 9) {
         sq[1] = '1' + y;
         sq[2] = 0;
@@ -57,7 +59,7 @@ static void rv_click(unsigned char id)
         g_message("It's not your turn.");
         return;
     }
-    sq_of(id);
+    sq_of();
     g_move(sq);
 }
 
@@ -65,11 +67,11 @@ static void rv_click(unsigned char id)
 static void rv_hover(unsigned char id)
 {
     static char b[42];
-    if (id == 255) {
+    if (id != G_BOARD) {
         g_message("Move to a square with a dot.");
         return;
     }
-    sq_of(id);
+    sq_of();
     strcpy(b, m_has(sq) ? "Press " KEY_RET " to place a disc on " : "You can't place a disc on ");
     strcat(b, sq);
     strcat(b, ".");

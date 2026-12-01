@@ -127,8 +127,6 @@ click 0
 wait 100
 click 0
 wait 100
-click 0
-wait 100
 wait 800
 type ?
 wait 300
