@@ -228,7 +228,7 @@ The program and the overlays are packed with the program's own LZ packing (`tool
 - `src/common`: what more than one machine uses.
   - `ui_targets.c`: the screen kit's targets, the nearest one for the arrow keys, and waiting for a key, in plain C.
   - `ui_hgr.c`: text, outlines and buttons, for a machine whose drawing has the Apple's Hi-Res primitives (the Apple II's and the C64's).
-  - `6502/reply.inc`, `6502/clock.inc`, `6502/lines.inc`: the reply reader, the time signed in and the string work of `net.c`, in 6502 assembly that each machine's `sys.s` includes.
+  - `6502/reply.inc` and `6502/clock.inc`: the reply reader and the time signed in, in 6502 assembly that each machine's `sys.s` includes.
 - `src/apple2`: the Apple IIe and IIgs (`apple2.h` declares the machine's own calls).
   - `boot.s`: the boot block. The Disk II boot ROM loads its six sectors at $0800; it reads the rest of the program with its own 6-and-2 sector reader, switches in the language card's RAM and starts the program. The reader stays in memory to load the overlays.
   - `crt0.s`, `sys.s`, `hgr.s`, `disk.s`: the start-up, the Super Serial Card (its 6551 read by interrupt when the card's interrupt switch is on, and polled when it is off), the text screen, the keyboard, the AppleMouse II card's firmware calls, and the graphics screen's routines: on the IIe the entries to the Double Hi-Res kit, on the IIgs Hi-Res drawing.

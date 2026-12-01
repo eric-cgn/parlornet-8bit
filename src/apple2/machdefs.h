@@ -3,7 +3,6 @@
 #ifndef MACHDEFS_H
 #define MACHDEFS_H
 
-#define NET_ASM 1                       /* net.c's string work is in assembly (src/common/6502/lines.inc) */
 
 #ifdef IIGS
 #define MACHINE_SERIAL 0                /* Marinetti only: no console, no dialer */
