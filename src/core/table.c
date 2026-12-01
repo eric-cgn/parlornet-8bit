@@ -233,10 +233,7 @@ static void body_line(void)
         n = strlen(l + 2);
         if (m_n < MAXM && mused + n + 1 <= sizeof mbuf) {
             m_tok[m_n++] = mbuf + mused;
-            strcpy(mbuf + mused, l + 2);
-            for (l = mbuf + mused; *l; ++l)     /* (a move's words with spaces, as the games write them) */
-                if (*l == 9)
-                    *l = ' ';
+            strcpy(mbuf + mused, l + 2);        /* (as it came: the tokens of a move apart by a TAB) */
             mused += n + 1;
         }
         return;
@@ -699,7 +696,7 @@ static void refresh(void)
     poll_events();
 }
 
-static unsigned char send_move(unsigned char rq, const char *tokens)
+static unsigned char send_move(unsigned char rq, const char *move)
 {
     static unsigned char k, was, wasover;
     q_req(rq);
@@ -709,11 +706,11 @@ static unsigned char send_move(unsigned char rq, const char *tokens)
     q_add("@");
     q_cat(utoa10(ev_n));
     q_cat("/");
-    ev_kinds(2 + (tokens ? strlen(tokens) + 1 : 0));
+    ev_kinds(2 + (move ? strlen(move) + 1 : 0));
     if (!G || !G->no_m)
         q_cat("/M");
-    if (tokens)
-        q_words(tokens);
+    if (move)
+        q_fields(move);
     was = g_started;
     wasover = g_over;
     chat_was = chat_n;
@@ -729,7 +726,7 @@ static unsigned char send_move(unsigned char rq, const char *tokens)
         }
         g_message("");
         passed = 0;
-        pass_watch = !tokens || !is(tokens, "PASS");    /* (but not after a pass of our own) */
+        pass_watch = !move || !is(move, "PASS");    /* (but not after a pass of our own) */
         if (ev_whole())
             ev_shown(was, wasover);
         else {
@@ -750,9 +747,9 @@ static unsigned char send_move(unsigned char rq, const char *tokens)
     return 0;
 }
 
-unsigned char __fastcall__ g_move(const char *tokens)
+unsigned char __fastcall__ g_move(const char *move)
 {
-    return send_move(RQ_MOVE, tokens);
+    return send_move(RQ_MOVE, move);
 }
 
 unsigned char g_end(void)
@@ -765,11 +762,11 @@ unsigned char g_undo(void)
     return send_move(RQ_UNDO, 0);
 }
 
-unsigned char __fastcall__ g_chk(const char *tokens)
+unsigned char __fastcall__ g_chk(const char *move)
 {
     q_req(RQ_CHECK);
     q_num(g_table);
-    q_words(tokens);
+    q_fields(move);
     g_chkinfo[0] = 0;
     if (net_req() == R_OK) {
         strncpy(g_chkinfo, r_final[2] ? r_final + 3 : "", 40);

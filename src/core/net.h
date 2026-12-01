@@ -59,7 +59,10 @@ void __fastcall__ q_req(unsigned char rq);   /* q is the request RQ_xxx */
 void __fastcall__ q_add(const char *s);      /* a TAB, then s (a TAB in s becomes four spaces) */
 void __fastcall__ q_num(unsigned int n);     /* a TAB, then n */
 void __fastcall__ q_cat(const char *s);      /* s, no TAB before it */
-void __fastcall__ q_words(const char *s);    /* a TAB, then s with each space a TAB: a move's words */
+void __fastcall__ q_fields(const char *s);   /* a TAB, then s as it is, TABs and all: the fields of a move that
+                                           the caller has already joined with TABs. It is for the program's
+                                           own text (a move from its board code), never for what a player
+                                           types, since it lets a TAB through to cut the field. */
 extern unsigned char q_room;
 void __fastcall__ q_kinds(const unsigned char *k);  /* the kinds RP_xxx, ended by 0, with commas onto q: the
                                            whole names that leave q_room more characters on the line */

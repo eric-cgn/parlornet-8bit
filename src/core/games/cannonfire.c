@@ -112,9 +112,9 @@ static void cf_click(unsigned char id)
     case ID_PD: set_aim(0, -5); break;
     case ID_PU: set_aim(0, 5); break;
     case ID_FIRE:
-        strcpy(t, "FIRE ");
+        strcpy(t, "FIRE\t");
         strcat(t, utoa10(ang));
-        strcat(t, " ");
+        strcat(t, "\t");
         strcat(t, utoa10(pw));
         aim_set = 0;
         g_move(t);
@@ -125,7 +125,7 @@ static void cf_click(unsigned char id)
             g_message("One move a turn: now fire.");
             break;
         }
-        g_move(id == ID_ML ? "MOVE L 999" : "MOVE R 999");
+        g_move(id == ID_ML ? "MOVE\tL\t999" : "MOVE\tR\t999");
         break;
     }
 }
