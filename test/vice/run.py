@@ -14,6 +14,7 @@ VICE's binary monitor (127.0.0.1:6502), as test/mame/run.lua does in MAME. Runs 
                      ("3down")
   oa C               the Commodore key and C (as Open-Apple and C on the Apple II)
   arrows UDLR...     the cursor keys, one after another
+  where              log the id of the grid the pointer is on and its cell, as run.lua does
   click ID [CELL]    point at the cell CELL (row by row, 0 for the first or for a button) of the grid with this
                      id (as the cursor keys would) and press Return
   point ID [CELL]    make that cell the current one, without a key
@@ -380,6 +381,17 @@ def run():
             else:
                 mon.resume()
                 note("NO TARGET %s" % rest)
+        elif cmd == "where":
+            # the grid the pointer is on and, for a grid of more than one cell, its cell
+            c, n = mon.get(ADDR["t_cur"], 1)[0], mon.get(ADDR["t_n"], 1)[0]
+            what = "none"
+            if c < n:
+                rc = mon.get(ADDR["t_rc"] + c, 1)[0]
+                what = str(mon.get(ADDR["t_id"] + c, 1)[0])
+                if rc != 0x11:
+                    what += " %d" % (mon.get(ADDR["t_r"], 1)[0] * (rc >> 4) + mon.get(ADDR["t_c"], 1)[0])
+            mon.resume()
+            note("where " + what)
         elif cmd == "joy":
             parts = rest.split()
             mon.joy(1, 0x1F & ~int(parts[0]))     # (VICE numbers the C64's port 2 as 1; lines low when on)

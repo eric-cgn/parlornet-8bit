@@ -102,7 +102,8 @@ board on the left (`d01` on). The orchestrator's `bgsnapX` plays the first legal
 snapshots `X01` to `X30`. `plans/bg_bar.txt` plays until a checker is on the bar (`bgplay`, which hits),
 then until one of the player's is (`bgbarme`, which does not), and each time points at the bar from point
 7 with the up arrow: the pointer sits on the player's checkers on the bar, below the cube, with the home
-board on the right and on the left. `plans/fingers.txt` opens Five in
+board on the right and on the left. `plans/checkers_arrows.txt` moves the pointer about a Checkers board with the arrow keys and logs where it is with `where`: Up goes straight up the column to the next row that has a dark square there, Right runs along a row and at its end goes on diagonally to the next row. Return picks up a man, and a click on a square of the next row moves it. `plans/gs_checkers_arrows.txt` does the same on the IIgs and `vice/plans/checkers_arrows.txt` on the C64.
+`plans/fingers.txt` opens Five in
 a Row, Naval Combat and Grid Words and shows the pointer on the middle of a point or square, at the first one
 and one along and one down from it.
 
