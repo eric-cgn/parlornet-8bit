@@ -21,8 +21,6 @@ click 0
 wait 200
 click 0
 wait 200
-click 0
-wait 200
 wait 1300
 snap gw_start
 need gwlay eve Swordfish 1997

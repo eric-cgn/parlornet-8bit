@@ -75,8 +75,6 @@ click 5
 settle 3600
 click 0
 settle 3600
-click 0
-settle 3600
 click 1
 settle 3600
 snap wt_gridwords

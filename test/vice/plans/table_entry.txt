@@ -82,8 +82,6 @@ click 0
 wait 200
 click 0
 wait 200
-click 0
-wait 200
 wait 1800
 snap te_gridwords
 key esc

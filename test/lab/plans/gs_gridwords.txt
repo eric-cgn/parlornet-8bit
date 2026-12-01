@@ -39,8 +39,6 @@ click 0
 wait 300
 click 0
 wait 300
-click 0
-wait 300
 wait 1300
 snap gs_gridwords_start
 need gwlay eve Swordfish 1997
