@@ -81,9 +81,9 @@ static void rv_event(void)
 {
     if (num(w[4]) == (unsigned char)g_seat)
         return;
-    if (is(w[3], "PASS"))
+    if (ev_kind == RP_PASS)
         strcat(g_who(num(w[4])), " passed.");
-    else if (is(w[3], "PUT") && wn > 5) {
+    else if (ev_kind == RP_PUT && wn > 5) {
         strcat(g_who(num(w[4])), " placed a disc on ");
         strcat(g_last, w[5]);
         strcat(g_last, " and flipped ");
@@ -100,7 +100,10 @@ static void rv_empty(void)
     count[0] = count[1] = 0;
 }
 
+/* The kinds of event the game shows (table.c asks for them while the game runs). */
+static const unsigned char kinds[] = {RP_PUT, RP_PASS, 0};
+
 #pragma rodata-name (push, "OVHDR")
 const struct game g_reversi = {"reversi", "Reversi", rv_begin, rv_line, rv_draw, rv_click, 0, 0, rv_event, rv_hover,
-                               0, 0, rv_empty};
+                               0, 0, rv_empty, kinds};
 #pragma rodata-name (pop)

@@ -27,7 +27,7 @@ A2ROMS=~/roms test/lab/run.sh 16601 build/parlornet.dsk test/lab/plans/backgammo
   monitor, and `splash_mono.txt` on a monochrome monitor, with `hold mono 1 900` keeping the program's
   mono setting on while it starts; in monochrome the title's blocks are white.
 - `lab/orch.py` answers a plan's `need` lines: it signs in as the player on a connection of its own,
-  reads the table's view and writes the clicks and keys of a legal move back to the runner.
+  reads the table's board and writes the clicks and keys of a legal move back to the runner.
 - `lab/bridge.py` is the other end of the serial line: a plain relay to the parlor (port 16601) or a
   stand-in for a WiFi modem that answers AT commands and connects on ATDT (port 16600; `reversi.txt`
   dials it from the console, the `dial` plans with P). The stand-in also takes `+++` with a second's quiet
@@ -55,8 +55,8 @@ one connection, and shows its first view (`te_NAME.png`); the lobby comes back a
 show as the title screen and clicks with no target in `run.log`. `plans/table_entry_long.txt` does the same
 for a player whose table list is longer than the program's reply buffer (1024 bytes), as for a player with
 many tables and invitations on a busy parlor; make that player first with `lab/longlist.py olga 16501`. The
-parlor sends such a reply in pages that fit the buffer (PAG), and the program asks for each next page (CNT)
-until the lobby's list is full, then drops the rest. A table asks for its own line only (`LST table=id`). `plans/long_list.txt`, for the same player, shows the lobby and More, then
+program asks the parlor (PAGE) to send such a reply in pages that fit the buffer, and asks for each next page
+(MORE) until the lobby's list is full, then drops the rest. A table asks for its own line only (`LIST table=id`). `plans/long_list.txt`, for the same player, shows the lobby and More, then
 `/list`, the parlor's whole list, as pages of text: Right turns them, and at the last one the program asks
 the parlor for the reply's next page.
 
@@ -77,7 +77,7 @@ line as the table opens, in two parts three seconds apart (`chat_hello`, `chat_h
 on the message line, kept through a move (`chat_board`, `chat_moved`), and the same in monochrome.
 `plans/chat_backgammon.txt` and `plans/chat_gridwords.txt` show the greeting and a line said on the two
 busiest boards. The bot sits down before the table's first view is fetched, so these check that the program
-reads the last events (SIN from its own mark, a little before the view's) when it opens a table.
+reads the last events when it opens a table (EVENTS from its own number, a little before the board's).
 `plans/join.txt` shows what a player who sits down plays with. pat waits at a Reversi table, and
 `lab/joinopp.py` (started just before the plan: `python3 test/lab/joinopp.py 16501 30 &`) signs up bob, names
 GameMaster on a Macintosh Plus, and sits down: the message line says "bob joined with GameMaster 1.0.0 +
@@ -122,8 +122,8 @@ whose modem port takes the serial line, and which needs MAME's apple2c ROM set.
 is "0m" at the right end of the lobby's title row right after sign-in (`ck_lobby`), "1m" by the table's
 snapshots, and gone after signing out (`ck_out`). The next sign-in starts again from 0m (`ck_lobby2`), and so
 does the sign-in on a new connection after Open-Apple-Q (`ck_name3`, `ck_lobby3`). The time comes from the
-parlor's TIM request (`TIM secs now`, the time signed in) when the parlor has it; a parlor without it answers
-ERR UNKNOWN and the program counts the ticks alone.
+parlor's TIME request, whose answer (`TIME secs now ...`) gives the time signed in. A parlor that answers
+`ERROR UNKNOWN` leaves the program to count the ticks alone.
 
 The machine has the Apple joystick in its game port (`-gameio joy`), and `mame/joy.lua` sets it for the
 runners. `joy BITS [N]` holds it for N frames as the VICE runner's `joy` does (1 up, 2 down, 4 left, 8 right,
@@ -177,6 +177,8 @@ its letter, in color and in monochrome.
 
 The first sign-in offers the tutorial in a dialog, so the plans that sign up a player and are about something else skip it: the IIe's hold `cfg_tutor` at 1 once the start screen shows (`hold cfg_tutor 1 30`, which `run.sh` finds in the map; one hold at a time, so it comes after run.sh's hold of `cfg_number`), the C64's set it (`set cfg_tutor 1`), and the IIgs's answer No (`type n`). `plans/tutorial.txt` plays the tutorial end to end. The first sign-in offers it in a dialog starting on Yes (`tu_offer`), and Y starts it. Each of the 18 steps is done as its instruction says (`tu_01` to `tu_17`): Return, the arrows to b2, Return, c1, Open-Apple-U, c1 again, /, time, a line cleared with Esc, the typed move /c3, Open-Apple-T, hello, Esc, /say good game, ? and Esc, Open-Apple-R and Esc, and c2, which wins; then Esc goes back to the lobby (`tu_lobby`). Signing out and in again does not offer it a second time (`tu_again`), and /tutorial in the lobby starts it (`tu_command`). `plans/gs_tutorial.txt` plays it on the IIgs, and `vice/plans/tutorial.txt` on the C64. `plans/tutorial_mono.txt` plays it in monochrome on the IIe, from the start screen without signing in, to show the marks drawn in single dots.
 
+`plans/rejoin.txt` leaves a Reversi table against the bot and comes back to it from the lobby's Your games (`rj_lobby`, `rj_back`), says a line in the chat view (`rj_chat`, `rj_board`), refreshes the lobby (`rj_refresh`) and signs out through its dialog (`rj_sign_out_dialog`, `rj_out`). `plans/gs_rejoin.txt` does the same on the IIgs, and `vice/plans/rejoin.txt` on the C64. `plans/end_reversi.txt`, `plans/end_navalcombat.txt` and `plans/end_rummytile.txt` play a whole game on the Apple IIe with the orchestrator on the player's side, Naval Combat and Rummy Tile being the games with hidden information, and `plans/gs_end_reversi.txt` and `plans/gs_end_navalcombat.txt` do it on the IIgs. Each plan needs a lab parlor that has no account of the name it signs up.
+
 ## Through a Unix shell
 
 `lab/shell/` is a container with a login shell (bash 5.2, with TERM=vt100) on a pty behind a TCP port, as a
@@ -195,7 +197,7 @@ NET=a2lab LINE=a2shell:2323 A2ROMS=~/roms test/lab/run.sh 0 build/parlornet.dsk 
 restarts. It runs nc under `timeout 90`, so nc ends while the player is in the lobby; the lobby's next
 request finds the shell, and the program says "The connection to the parlor was lost." (`rc_lost`). Trying
 again (Return) sends the opening to the shell, which echoes it: the echo is not a greeting, and the shell
-does not answer PRL as a parlor would, so the program says there is no answer (`rc_retry`) rather than
+does not answer SERVICES as a parlor would, so the program says there is no answer (`rc_retry`) rather than
 "Connected to parlor". Then nc to port 16509, where nothing listens, stands for the parlor still being
 down (`rc_noanswer`), Open-Apple-C goes to the console from there, and nc to the parlor again signs the
 player back in (`rc_back_lobby`).
@@ -339,7 +341,7 @@ test/vice/run.sh build/c64/parlornet.d64 test/vice/plans/reversi.txt test/out/c6
   with `joy` steps.
 
 The plans in `vice/plans`:
-- `stay_signed_in.txt` (with a parlor that has sign-in keys, and `lab/keys.py` beside it: `keys.py 16501 kim "Swordfish 1997"`): Stay signed in turned on in the settings (`ks_setting`); kim signs up with the password, which gets this computer's key (`ks_lobby`); the connection is closed from the console and P signs in again with the key, asking nothing (`ks_keyed`). keys.py then forgets kim's keys from a connection of its own, which ends the session (`ks_ended`); the next sign-in tries the key, the parlor refuses it with ERR NOKEY, and the password is asked for (`ks_nokey`), which signs in and gets a new key (`ks_password`). Signing out forgets the key, so the name is asked for again (`ks_signed_out`).
+- `stay_signed_in.txt` (with a parlor that has sign-in keys, and `lab/keys.py` beside it: `keys.py 16501 kim "Swordfish 1997"`): Stay signed in turned on in the settings (`ks_setting`); kim signs up with the password, which gets this computer's key (`ks_lobby`); the connection is closed from the console and P signs in again with the key, asking nothing (`ks_keyed`). keys.py then forgets kim's keys from a connection of its own, which ends the session (`ks_ended`); the next sign-in tries the key, the parlor refuses it with ERROR NOKEY, and the password is asked for (`ks_nokey`), which signs in and gets a new key (`ks_password`). Signing out forgets the key, so the name is asked for again (`ks_signed_out`).
 - `title.txt`, `start.txt`: the title screen after the load at a 1541's speed, the start screen and the settings.
 - `load81.txt`, `load8.txt` (with `ATTACH=1`): `LOAD"*",8,1`, which starts the program with no RUN; and
   `LOAD"*",8` with RUN.

@@ -118,7 +118,7 @@ again:
     }
     ui_cls();
     ui_status("Making the table...");
-    q_set("NEW");
+    q_req(RQ_NEW);
     q_add(gp->type);
     q_add(gp->rules);
     if (players != gp->min) {
@@ -133,12 +133,12 @@ again:
         return 0;
     }
     id = num(r_final + 3);
-    q_set("JON");
+    q_req(RQ_JOIN);
     q_num(id);
     net_req();
     if (k == 0) {
         for (bots = 1; bots < players; ++bots) {
-            q_set("INV");
+            q_req(RQ_INVITE);
             q_num(id);
             strcpy(b, "bot");
             if (bots > 1)
@@ -151,7 +151,7 @@ again:
             }
         }
     } else if (k == 2) {
-        q_set("INV");
+        q_req(RQ_INVITE);
         q_num(id);
         q_add(invitee);
         if (net_req() != R_OK && !net_unsure) {

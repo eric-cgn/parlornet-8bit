@@ -20,4 +20,4 @@ Men move one square forward along the dark squares and kings move either way. A 
 The board
 The dark squares are numbered 1 to 32. The player with no piece left, or no move, loses.
 
-/say, /note, /time, /report, /ignore and /resign work at every table, and /tutorial shows how the games work.
+/say, /time, /report, /ignore and /resign work at every table, and /tutorial shows how the games work.

@@ -1,18 +1,20 @@
 /* ParlorNet: PARLORNET/1 over the serial line (net.h).
    The client sends CR LF as its line ending, from its opening line on, so the server ends its lines with CR
-   LF too; a line is read up to either byte, and empty lines are skipped. The server sends only in reply to a
-   request, and after PAG (net_paged) at most PAG_BYTES of a reply at a time: a page, ended by CNT when more
-   is left, which waits until the client asks for it with CNT. So a page is read whole into rbuf while it
-   comes, and its lines are handed out (r_each) only after: without the serial card's interrupt only the
-   read loop takes the bytes in time.
+   LF too; a line is read up to either byte, and empty lines are skipped. A line is fields cut at TAB, and the
+   message type names come from two packed tables (names.txt). The server sends only in reply to a request,
+   and after PAGE (net_paged) at most PAG_BYTES of a reply at a time: a part, ended by MORE when more is left,
+   which waits until the client asks for it with MORE. So a part is read whole into rbuf while it comes, and its
+   lines are handed out (r_each) only after: without the serial card's interrupt only the read loop takes the
+   bytes in time.
 
    A reply that comes but has no final line has lost a byte on the line (noise, a modem's buffer, an interrupt
    held off too long): the line itself is still there, since a line that has gone says NO CARRIER or
    nothing at all. net_req then waits for the line to be quiet and sends a request that changes nothing
-   (SIN, LST, VUE, TIM and the like) again, up to twice, with nothing on the screen, and its lines are handed
-   out again from the first (r_n 0); a request that changes something (MOV, CHT, NEW and the like) is not
+   (EVENTS, LIST, TIME and the like) again, up to twice, with nothing on the screen, and its lines are handed
+   out again from the first (r_n 0); a request that changes something (MOVE, CHAT, NEW and the like) is not
    sent again, since it may have taken: net_unsure says so, and the caller reads the table or the list again
-   to see. Such requests always fit one page. */
+   to see. */
+#define NAMES_TABLE                     /* (names.h then has the tables) */
 #include <string.h>
 #include "machine.h"
 #include "net.h"
@@ -27,21 +29,25 @@ char *pg_line[PG_LINES];
 #pragma bss-name (pop)
 unsigned char pg_n;
 
-char r_text[81];
+char r_text[128];
 unsigned char r_n, r_stop, r_more;
 void (*r_each)(void);
 char *r_final;
 unsigned char net_lost;
 unsigned char net_unsure;
 unsigned char net_again;                /* requests sent again after a broken reply (the labs read it) */
-char q[84];
+char q[128];
 char *w[MAXW];
 unsigned char wn;
+unsigned char w_sep = 9;                /* what words() cuts at (a TAB; a space for a text of words) */
+unsigned char q_room;                   /* the characters of the line that q_kinds leaves free */
 
 static char *kept;                      /* where net_keep puts the next line it keeps */
 static unsigned char keeping;           /* net_keep kept a line: no more pages into rbuf */
 static unsigned char in_page;           /* data lines in the page just handed out */
 static const char *sent;                /* the line sent last, which a terminal line may echo */
+static unsigned char q_kind = 255;      /* the name of the request being built (an offset into rq_names), or 255
+                                           when q holds something else */
 
 char *net_rbuf(void)
 {
@@ -63,9 +69,9 @@ void net_opening(void)
 }
 
 /* The page in rbuf, n bytes of lines each ended by a 0 (from ser_reply): its data lines handed out. Its last
-   line ends it when ser_reply found it a final line or CNT (sr_final); the final line stays in rbuf for
+   line ends it when ser_reply found it a final line or MORE (sr_final); the final line stays in rbuf for
    r_final. Returns sr_final. The line sent last, echoed by a terminal line in between, is skipped once as
-   the page's first line, since a reply line can read the same ("MOTD", a blank line) further on. */
+   the page's first line, since a reply line can read the same (a blank line) further on. */
 static unsigned char __fastcall__ hand_out(unsigned int n)
 {
     static char *p, *end;
@@ -79,7 +85,7 @@ static unsigned char __fastcall__ hand_out(unsigned int n)
     for (; p < end; p += len + 1, first = 0) {
         len = strlen(p);
         if (sr_final && p + len + 1 >= end) {
-            if (sr_final != 'C')
+            if (sr_final != 'M')
                 r_final = p;
             break;
         }
@@ -109,16 +115,16 @@ static unsigned char __fastcall__ read_pages(unsigned int secs)
         sr_gap = gap ? gap : sr_ticks;
         sr_any = 0;
         end = hand_out(got = ser_reply());
-        if (end != 'C')
+        if (end != 'M')
             break;
-        if (!in_page && strcmp(sent, "CNT") == 0)
-            continue;                   /* (our CNT, echoed: the page is still to come) */
+        if (!in_page && strcmp(sent, rq_names + RQ_MORE) == 0)
+            continue;                   /* (our MORE, echoed: the part is still to come) */
         if (r_stop || keeping) {
             r_more = 1;
             gap = 0;
             return R_OK;
         }
-        net_send_line("CNT");
+        net_send_line(rq_names + RQ_MORE);
     }
     gap = 0;
     if (!end || end == 'N') {           /* (no final line, or NO CARRIER) */
@@ -127,8 +133,7 @@ static unsigned char __fastcall__ read_pages(unsigned int secs)
         return R_NONE;
     }
     k = end == 'O' ? R_OK : end == 'E' ? R_ERR : R_ASK;
-    if (k == R_ERR && (strncmp(r_final, "ERR SIGNEDOUT", 13) == 0 || strncmp(r_final, "ERR IDLE", 8) == 0
-                       || strncmp(r_final, "ERR TOOLONG", 11) == 0))
+    if (k == R_ERR && (err_is(r_final, "SIGNEDOUT") || err_is(r_final, "IDLE") || err_is(r_final, "TOOLONG")))
         net_lost = 1;
     return k;
 }
@@ -171,8 +176,8 @@ void net_text(void)
     const char *s = r_text;
     if (!r_n)
         pg_n = 0;
-    if (strncmp(s, "INF", 3) == 0)
-        s += s[3] ? 4 : 3;              /* "INF text" -> "text"; "INF" alone, an empty line */
+    if (strncmp(s, rp_names + RP_INFO, 4) == 0 && (!s[4] || s[4] == 9))
+        s += s[4] ? 5 : 4;              /* "INFO text" -> "text"; "INFO" alone, an empty line */
     if (pg_n < PG_LINES)
         pg_line[pg_n++] = net_keep(s);
     else
@@ -185,7 +190,7 @@ unsigned char net_more(void)
     if (!r_more)
         return R_OK;
     r_stop = r_more = keeping = 0;
-    net_send_line("CNT");
+    net_send_line(rq_names + RQ_MORE);
     gap = 4 * 60;
     k = read_pages(30);
     if (k == R_NONE && got && sr_final != 'N')
@@ -195,27 +200,10 @@ unsigned char net_more(void)
 
 void net_paged(void)
 {
-    q_set("PAG");
+    q_req(RQ_PAGE);
     q_num(PAG_BYTES);
     net_req();
 }
-
-#if MACHINE_SERIAL
-/* The verbs, four characters each: the first AGAIN change nothing and are sent again after a broken reply;
-   after the others, which change something, the caller looks again. The rest (signing in and out) count a
-   broken reply as the line lost. */
-static const char verbs[] = "PAG SIN LST VUE TIM MOTDPRL GAM CHK IVL WHO MOV END UND RES CHT NEW JON INV UNV PRF CMD ";
-#define AGAIN 11
-
-static unsigned char verb(void)
-{
-    static unsigned char i;
-    for (i = 0; verbs[i]; i += 4)
-        if (strncmp(verbs + i, q, 3) == 0 && (verbs[i + 3] == q[3] || verbs[i + 3] == ' '))
-            return i / 4 + 1;
-    return 0;
-}
-#endif
 
 unsigned char net_req(void)
 {
@@ -246,12 +234,11 @@ again:
     do
         sr_ticks = sr_gap = 30;
     while (ser_reply());
-    k = verb();
-    if (k && k <= AGAIN && --n) {
+    if (q_kind < RQ_UNSURE && --n) {
         ++net_again;
         goto again;
     }
-    if (k > AGAIN)
+    if (q_kind >= RQ_UNSURE && q_kind < RQ_SESSION)
         net_unsure = 1;
     else
         net_lost = 1;
@@ -265,25 +252,100 @@ done:
 void __fastcall__ q_set(const char *s)
 {
     strcpy(q, s);
+    q_kind = 255;
 }
 
+void __fastcall__ q_req(unsigned char rq)
+{
+    strcpy(q, rq_names + rq);
+    q_kind = rq;
+}
+
+#ifndef NET_ASM
+/* Adds s to q as it is typed: a TAB in it becomes four spaces, so that it cannot cut the field. */
 void __fastcall__ q_cat(const char *s)
 {
-    unsigned char n = strlen(q);
-    while (*s && n < 78)
-        q[n++] = *s++;
+    static unsigned char n;
+    static char c;
+    n = strlen(q);
+    while ((c = *s++) != 0 && n < LINE_MAX) {
+        if (c == 9) {
+            if (n > LINE_MAX - 4)
+                break;
+            memset(q + n, ' ', 3);
+            n += 3;
+            c = ' ';
+        }
+        q[n++] = c;
+    }
     q[n] = 0;
 }
 
+/* A field: a TAB, then s. */
 void __fastcall__ q_add(const char *s)
 {
-    q_cat(" ");
+    static unsigned char n;
+    n = strlen(q);
+    if (n < LINE_MAX) {
+        q[n] = 9;
+        q[n + 1] = 0;
+    }
     q_cat(s);
 }
+
+#endif
 
 void __fastcall__ q_num(unsigned int n)
 {
     q_add(utoa10(n));
+}
+
+#ifndef NET_ASM
+/* The words of a move, each a field of its own: a TAB, then s with each space made a TAB. */
+void __fastcall__ q_words(const char *s)
+{
+    static unsigned char n;
+    static char c;
+    n = strlen(q);
+    if (n < LINE_MAX)
+        q[n++] = 9;
+    while ((c = *s++) != 0 && n < LINE_MAX)
+        q[n++] = c == ' ' ? 9 : c;
+    q[n] = 0;
+}
+
+/* The event kinds RP_xxx ended by 0, written with commas after what q holds: as many whole names as leave
+   room more characters on the line. */
+void __fastcall__ q_kinds(const unsigned char *k)
+{
+    static unsigned char n;
+    static const char *p;
+    for (; *k; ++k) {
+        p = rp_names + *k;
+        n = strlen(q);
+        if (n + strlen(p) + 1 + q_room > LINE_MAX)
+            break;
+        if (q[n - 1] != '=' && q[n - 1] != '/')
+            q[n++] = ',';
+        strcpy(q + n, p);
+    }
+}
+
+/* The constant of the reply name or event kind that s is, or 255. */
+unsigned char __fastcall__ rp_find(const char *s)
+{
+    static unsigned char i;
+    for (i = 0; i < sizeof rp_names - 1; i += strlen(rp_names + i) + 1)
+        if (strcmp(rp_names + i, s) == 0)
+            return i;
+    return 255;
+}
+
+#endif
+
+unsigned char __fastcall__ is_rp(const char *s, unsigned char rp)
+{
+    return rp_find(s) == rp;
 }
 
 char *__fastcall__ utoa10(unsigned int n)
@@ -298,22 +360,23 @@ char *__fastcall__ utoa10(unsigned int n)
     return b + i;
 }
 
+#ifndef NET_ASM
+/* The fields of a line, cut at each TAB in place: an empty one stays, as the empty field it is. */
 unsigned char __fastcall__ words(char *s)
 {
     wn = 0;
-    while (*s && wn < MAXW) {
-        while (*s == ' ')
-            ++s;
-        if (!*s)
-            break;
+    if (!*s)
+        return 0;
+    for (;;) {
         w[wn++] = s;
-        while (*s && *s != ' ')
-            ++s;
-        if (*s)
-            *s++ = 0;
+        s = strchr(s, w_sep);
+        if (!s || wn == MAXW)
+            return wn;
+        *s++ = 0;
     }
-    return wn;
 }
+
+#endif
 
 unsigned char __fastcall__ is(const char *word, const char *s)
 {
@@ -337,20 +400,28 @@ int __fastcall__ snum(const char *s)
     return num(s);
 }
 
-/* "ERR CODE [wait=N] text" -> "text" (or the code when there is no text). */
+/* The final line is ERROR, a TAB and the code (then a TAB and the text) when it is one of the parlor's; a
+   modem's own ERROR has no TAB. */
+unsigned char __fastcall__ err_is(const char *f, const char *code)
+{
+    return f[5] == 9 && strncmp(f + 6, code, strlen(code)) == 0;
+}
+
+#ifndef NET_ASM
+/* "ERROR code [text]" -> the text, after the "wait=N " it may start with, or the code when there is no text. */
 char *__fastcall__ err_text(char *f)
 {
-    char *s = f + 4, *code = s;
-    while (*s && *s != ' ')
-        ++s;
-    if (!*s)
+    static char *code, *t;
+    code = strchr(f, 9);
+    if (!code)
+        return f;
+    t = strchr(++code, 9);
+    if (!t)
         return code;
-    ++s;
-    if (strncmp(s, "wait=", 5) == 0) {
-        while (*s && *s != ' ')
-            ++s;
-        if (*s)
-            ++s;
+    if (strncmp(++t, "wait=", 5) == 0) {
+        t = strchr(t, ' ');
+        t = t ? t + 1 : "";
     }
-    return *s ? s : code;
+    return *t ? t : code;
 }
+#endif
