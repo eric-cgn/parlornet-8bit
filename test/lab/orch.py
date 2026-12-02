@@ -9,6 +9,7 @@ it (ckplay+) plays on until the game is over, where the name alone stops after a
 usage: orch.py XCHG_DIR [port]"""
 import os
 import socket
+import subprocess
 import sys
 import time
 
@@ -170,6 +171,13 @@ def size_of(v):
 
 
 def steps_for(game, name, pw):
+    if game == "many":
+        # many NAME PW: NAME's lobby of lab/manytables.py (4 tables of their own, 2 invitations and 18 tables
+        # waiting for a player), made before the plan signs in as NAME (plans/gs_lobby_names.txt)
+        here = os.path.dirname(os.path.abspath(__file__))
+        subprocess.run([sys.executable, os.path.join(here, "manytables.py"), name, str(PORT)],
+                       check=True, stdout=subprocess.DEVNULL)
+        return ["wait 60"]
     if game == "tbl":
         # tbl NAME PW: NAME opens a Reversi table and sits down at it, so that the tables waiting for a player
         # in another player's lobby change (plans/lobby_wait.txt)
