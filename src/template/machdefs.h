@@ -5,6 +5,8 @@
 
 /* 1: a serial line, with the console and the dialer (most machines); 0: only a network connection. */
 #define MACHINE_SERIAL 1
+/* MAXTAB: the most tables the lobby keeps, 43 bytes each in the LOBBY segment of the linker configuration with
+   the invitations and the lobby's two line buffers (the linker stops if it does not fit). It is 24 when not set. */
 /* Define MACHINE_LOWBSS to put the table's move tokens in a LOWBSS segment of the linker configuration, and
    MACHINE_LOW_LINES, MACHINE_LOW_GAMS, MACHINE_LOW_WORDS, MACHINE_LOW_NAMES and MACHINE_LOW_TB for more
    buffers (core/machine.h says which and how big), if its program's own space runs short. */

@@ -171,12 +171,13 @@ def size_of(v):
 
 
 def steps_for(game, name, pw):
-    if game == "many":
+    if game in ("many", "lots"):
         # many NAME PW: NAME's lobby of lab/manytables.py (4 tables of their own, 2 invitations and 18 tables
-        # waiting for a player), made before the plan signs in as NAME (plans/gs_lobby_names.txt)
+        # waiting for a player), made before the plan signs in as NAME (plans/gs_lobby_names.txt). lots NAME
+        # PW: the same with 7 helpers, 30 tables waiting for a player (plans/lobby_full.txt)
         here = os.path.dirname(os.path.abspath(__file__))
-        subprocess.run([sys.executable, os.path.join(here, "manytables.py"), name, str(PORT)],
-                       check=True, stdout=subprocess.DEVNULL)
+        subprocess.run([sys.executable, os.path.join(here, "manytables.py"), name, str(PORT)]
+                       + (["7"] if game == "lots" else []), check=True, stdout=subprocess.DEVNULL)
         return ["wait 60"]
     if game == "tbl":
         # tbl NAME PW: NAME opens a Reversi table and sits down at it, so that the tables waiting for a player

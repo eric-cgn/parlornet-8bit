@@ -23,7 +23,9 @@ struct inv {
     char from[13];
 };
 
+#ifndef MAXTAB
 #define MAXTAB 24
+#endif
 #define MAXI 6
 #ifdef MACHINE_LOW_GAMS
 LOWBSS_BEGIN
@@ -49,6 +51,7 @@ static unsigned int tag_t, tag_i;       /* the tags the parlor gave the lists of
 static unsigned int new_tag;            /* the tag in the reply being read */
 static unsigned char held;              /* bit 0: the tables in memory are the list tag_t is for, bit 1: the invitations, for tag_i */
 static unsigned char redraw;            /* the screen is to be drawn again, whether or not a list changed */
+static unsigned char got_tag;           /* the TAG line of the reply has come: what follows is in later parts */
 
 #define ID_TAB 0                        /* + index: open a table of yours, or join one */
 #define ID_ACC 40                       /* + index: an invitation, answered in its dialog */
@@ -135,23 +138,27 @@ static unsigned char names_have_me(char *names, char *who)
 }
 
 /* The line TAG n, which ends the rows of a list: the number to send with the next request for the same list.
-   Whatever the parlor has left after it is not read (r_stop), and the rest of a cut list is left unasked. */
+   Whatever the parlor has left after it is not read (r_stop), and ask asks for the next part of a cut list. */
 static unsigned char tag_line(void)
 {
     if (wn < 2 || !is_rp(w[0], RP_TAG))
         return 0;
     new_tag = num(w[1]);
     r_stop = 1;
+    got_tag = 1;
     return 1;
 }
 
 /* A line of LIST (the columns the lobby asks for: the table's number, its game, the seats filled, its status and
    its players): a table of yours, or one open to join. Tables past the lobby's room are let go. LOBBY's
-   memory is a table's too and is not zeroed, so the strings copied into it are ended here. */
+   memory is a table's too and is not zeroed, so the strings copied into it are ended here. The parlor lists
+   your tables, then the open ones, then the ones being played. So after the TAG line, a row that is not
+   listed ends the reading, and so does the row that fills the room. */
 static void tab_line(void)
 {
     static char *p;
     static struct tab *t;
+    static unsigned char c;
     if (!r_n)
         ntab = 0;
     words(r_text);
@@ -165,8 +172,10 @@ static void tab_line(void)
     p = strchr(w[3], '/');
     t->full = p != 0 && num(w[3]) >= num(p + 1);
     t->mine = names_have_me(w[5], t->who);
-    if (t->mine || (t->open && !t->full))
-        ++ntab;
+    c = t->mine || (t->open && !t->full);
+    ntab += c;
+    if (got_tag && (!c || ntab == MAXTAB))
+        r_stop = 1;
 }
 
 /* A line of INVITATIONS: an invitation. */
@@ -189,9 +198,11 @@ static void inv_line(void)
 
 /* One list, LIST or INVITATIONS. When the list in memory is the one the parlor has a tag for, the request
    carries it, and the parlor answers OK = if nothing has changed: no lines come, and the list stays as it is.
-   The request asks for as many rows as the lobby can show, and a list longer than that ends with MORE, which
-   the lobby does not ask for. A parlor that allows fewer rows than that refuses the request (ERROR SYNTAX),
-   and then the lobby asks for the parlor's own number of rows. With secs, the parlor holds the request until
+   The request asks for as many rows as one screen shows, and a list longer than that ends the part with MORE n.
+   The lobby then asks for the next part (MORE) as soon as the first has come, and goes on until MAXTAB tables
+   are in memory or the list is read. The tag is for the whole list, so a tagged request is answered with OK =
+   while the list is as it was, however much of it the lobby has room for. A parlor that allows fewer rows than
+   that refuses the request (ERROR SYNTAX), and then the lobby asks for the parlor's own number of rows. With secs, the parlor holds the request until
    the list changes or secs seconds are up (the list must be held, since a wait needs the tag), and net_req
    looks at the keyboard and the mouse meanwhile: net_key is what the player did. Returns 1 when a new list
    has come. */
@@ -221,6 +232,7 @@ again:
     }
     r_each = rq == RQ_LIST ? tab_line : inv_line;
     new_tag = *tag;
+    got_tag = 0;
     k = net_req();
     if (k == R_ERR && !norows) {
         norows = 1;
@@ -234,6 +246,12 @@ again:
     if (!r_n)
         return 0;
     *tag = new_tag;
+    if (rq == RQ_LIST && r_more && !net_stopped && ntab < MAXTAB) {
+        r_each = tab_line;
+        if (net_more() != R_OK)
+            held &= ~bit;               /* (the list asked for again, whole) */
+        r_each = 0;
+    }
     return 1;
 }
 
@@ -323,7 +341,7 @@ static void draw_lobby(void)
     unsigned char i, n;
     struct tab *t;
     struct inv *v;
-    if (first >= ntab + ninv)
+    if (first > ntab + ninv)            /* (the tutorial's line is the one after the last table or invitation) */
         first = 0;
     gr_mode();
     ui_cls();

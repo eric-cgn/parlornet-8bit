@@ -62,7 +62,7 @@ The table code cannot move this way, because the game overlays call it while the
 
 ## More room in the resident program
 
-The resident program has 705 bytes free on the Apple IIe, 717 on the IIgs and 216 on the C64. The larger buffers live in low memory and the turn clock uses 16-bit numbers, which gave back room that the lobby's tags, rows, columns and wait have since taken. These are the ways to get more, from the safest.
+The resident program has 593 bytes free on the Apple IIe, 605 on the IIgs and 104 on the C64. The larger buffers live in low memory and the turn clock uses 16-bit numbers, which gave back room that the lobby's tags, rows, columns, wait and second part have since taken. These are the ways to get more, from the safest.
 
 - **A smaller C stack.** The labs' stack watch (`test/README.md`) has seen at most 35 bytes of the C stack in use, in every game and screen. The Apple stack is 512 bytes and the C64's is 256. A 256 byte stack on the Apple machines would free another 256 bytes of low memory. On the IIe that is room for `m_tok` (128 bytes) and `g_names` (104 bytes).
 - **A smaller reply buffer.** The reply buffer is 1,024 bytes. The reply reader hands out one line at a time, and the parlor may end a part after any line, so replies and events would work with 512 bytes. The help stops it. A help is read whole into the buffer and shown from there, up to four pages of 256 bytes on the Apple machines and 877 bytes on the C64, so a smaller buffer needs the help read a page at a time.
