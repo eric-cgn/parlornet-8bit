@@ -29,14 +29,21 @@ char *pg_line[PG_LINES];
 #pragma bss-name (pop)
 unsigned char pg_n;
 
+#ifdef MACHINE_LOW_LINES
+LOWBSS_BEGIN
+#endif
 char r_text[128];
+char q[128];
+#ifdef MACHINE_LOW_LINES
+LOWBSS_END
+#endif
 unsigned char r_n, r_stop, r_more;
 void (*r_each)(void);
 char *r_final;
+unsigned char net_wait, net_stopped, net_key;
 unsigned char net_lost;
 unsigned char net_unsure;
 unsigned char net_again;                /* requests sent again after a broken reply (the labs read it) */
-char q[128];
 char *w[MAXW];
 unsigned char wn;
 unsigned char w_sep = 9;                /* what words() cuts at (a TAB; a space for a text of words) */
@@ -103,18 +110,41 @@ static unsigned char __fastcall__ hand_out(unsigned int n)
 static unsigned int got;                /* the bytes of the last page */
 static unsigned int gap;                /* for the next reply, sr_gap; 0: as long as sr_ticks */
 
+/* The first page of the reply to a request that waits. The line is looked at a tick at a time (the reader
+   gives up when the next tick comes, so 0 means one tick at most), and the keyboard and the mouse between, so
+   that the program can answer its player while the parlor holds the request. Once the player has pressed a
+   key or clicked (net_key), STOP goes out, and the wait's own reply comes first, as soon as the parlor has it.
+   If nothing comes within a minute (the wait is half of it at most), that is no reply. */
+static unsigned int wait_reply(void)
+{
+    static unsigned int t0;
+    t0 = ticks;
+    sr_ticks = 0;
+    while (!(got = ser_reply())) {
+        if ((net_key = ui_poll()) != 0) {
+            net_stopped = 1;
+            net_send_line(rq_names + RQ_STOP);
+            sr_ticks = 1800;
+            return got = ser_reply();
+        }
+        if (ticks - t0 > 3600)
+            break;
+    }
+    return got;
+}
+
 /* Pages read and handed out until the final line, a page that broke, or a stop with pages left (r_more).
    The final line's kind, or R_NONE with net_lost set when none came. */
 static unsigned char __fastcall__ read_pages(unsigned int secs)
 {
     unsigned char end, k;
-    for (;;) {
+    for (k = net_wait;; k = 0) {        /* (the first page of a request that waits is wait_reply's) */
         sr_buf = rbuf;
         sr_max = RBUF;
         sr_ticks = secs * 60;
         sr_gap = gap ? gap : sr_ticks;
         sr_any = 0;
-        end = hand_out(got = ser_reply());
+        end = hand_out(got = k ? wait_reply() : ser_reply());
         if (end != 'M')
             break;
         if (!in_page && strcmp(sent, rq_names + RQ_MORE) == 0)
@@ -218,12 +248,17 @@ again:
     if (net_lost)
         goto done;
     start();
+    net_stopped = 0;
     ser_drop();
     net_send_line(q);
 #if MACHINE_SERIAL
     gap = 4 * 60;                       /* 30 seconds for the parlor; 4 without a byte once it answers */
 #endif
     k = read_pages(30);
+    if (net_stopped && k != R_NONE) {   /* (STOP's own OK comes after the wait's reply, and is no wait) */
+        net_wait = 0;
+        read_pages(30);
+    }
 #if MACHINE_SERIAL
     if (k != R_NONE || !got || sr_final == 'N')
         goto done;
@@ -234,6 +269,8 @@ again:
     do
         sr_ticks = sr_gap = 30;
     while (ser_reply());
+    if (net_stopped)                    /* (the player has gone on: the lobby asks again by itself) */
+        goto done;
     if (q_kind < RQ_UNSURE && --n) {
         ++net_again;
         goto again;
@@ -246,6 +283,7 @@ again:
 #endif
 done:
     r_each = 0;
+    net_wait = 0;
     return k;
 }
 

@@ -25,7 +25,13 @@ struct inv {
 
 #define MAXTAB 24
 #define MAXI 6
+#ifdef MACHINE_LOW_GAMS
+LOWBSS_BEGIN
+#endif
 struct gam gams[MAXG];
+#ifdef MACHINE_LOW_GAMS
+LOWBSS_END
+#endif
 unsigned char ngam;
 #pragma bss-name (push, "LOWBSS")
 char gnames[160];                       /* (in low memory with the reply buffer) */
@@ -39,6 +45,10 @@ static struct inv invs[MAXI];
 static unsigned char ntab;
 static unsigned char ninv;
 static unsigned char first;             /* the list's first line on the screen (draw_lobby; More pages on) */
+static unsigned int tag_t, tag_i;       /* the tags the parlor gave the lists of tables and of invitations */
+static unsigned int new_tag;            /* the tag in the reply being read */
+static unsigned char held;              /* bit 0: the tables in memory are the list tag_t is for, bit 1: the invitations, for tag_i */
+static unsigned char redraw;            /* the screen is to be drawn again, whether or not a list changed */
 
 #define ID_TAB 0                        /* + index: open a table of yours, or join one */
 #define ID_ACC 40                       /* + index: an invitation, answered in its dialog */
@@ -124,7 +134,19 @@ static unsigned char names_have_me(char *names, char *who)
     return mine;
 }
 
-/* A line of LIST: a table of yours, or one open to join. The list stops when the lobby's is full. LOBBY's
+/* The line TAG n, which ends the rows of a list: the number to send with the next request for the same list.
+   Whatever the parlor has left after it is not read (r_stop), and the rest of a cut list is left unasked. */
+static unsigned char tag_line(void)
+{
+    if (wn < 2 || !is_rp(w[0], RP_TAG))
+        return 0;
+    new_tag = num(w[1]);
+    r_stop = 1;
+    return 1;
+}
+
+/* A line of LIST (the columns the lobby asks for: the table's number, its game, the seats filled, its status and
+   its players): a table of yours, or one open to join. Tables past the lobby's room are let go. LOBBY's
    memory is a table's too and is not zeroed, so the strings copied into it are ended here. */
 static void tab_line(void)
 {
@@ -133,18 +155,18 @@ static void tab_line(void)
     if (!r_n)
         ntab = 0;
     words(r_text);
-    if (wn < 7 || !is_rp(w[0], RP_TABLE))
+    if (tag_line() || wn < 6 || ntab == MAXTAB || !is_rp(w[0], RP_TABLE))
         return;
     t = tabs + ntab;
     t->id = num(w[1]);
     strncpy(t->type, w[2], 15);
     t->type[15] = 0;
-    t->open = is(w[5], "open");
-    p = strchr(w[4], '/');
-    t->full = p != 0 && num(w[4]) >= num(p + 1);
-    t->mine = names_have_me(w[6], t->who);
-    if ((t->mine || (t->open && !t->full)) && ++ntab == MAXTAB)
-        r_stop = 1;
+    t->open = is(w[4], "open");
+    p = strchr(w[3], '/');
+    t->full = p != 0 && num(w[3]) >= num(p + 1);
+    t->mine = names_have_me(w[5], t->who);
+    if (t->mine || (t->open && !t->full))
+        ++ntab;
 }
 
 /* A line of INVITATIONS: an invitation. */
@@ -154,7 +176,7 @@ static void inv_line(void)
     if (!r_n)
         ninv = 0;
     words(r_text);
-    if (wn < 5 || !is_rp(w[0], RP_INVITATION))
+    if (tag_line() || wn < 5 || ninv == MAXI || !is_rp(w[0], RP_INVITATION))
         return;
     v = invs + ninv;
     v->id = num(w[1]);
@@ -162,23 +184,66 @@ static void inv_line(void)
     v->type[15] = 0;
     strncpy(v->from, w[4], 12);
     v->from[12] = 0;
-    if (++ninv == MAXI)
-        r_stop = 1;
+    ++ninv;
 }
 
-static void load_lists(void)
+/* One list, LIST or INVITATIONS. When the list in memory is the one the parlor has a tag for, the request
+   carries it, and the parlor answers OK = if nothing has changed: no lines come, and the list stays as it is.
+   The request asks for as many rows as the lobby can show, and a list longer than that ends with MORE, which
+   the lobby does not ask for. A parlor that allows fewer rows than that refuses the request (ERROR SYNTAX),
+   and then the lobby asks for the parlor's own number of rows. With secs, the parlor holds the request until
+   the list changes or secs seconds are up (the list must be held, since a wait needs the tag), and net_req
+   looks at the keyboard and the mouse meanwhile: net_key is what the player did. Returns 1 when a new list
+   has come. */
+#define WAIT 30                         /* the seconds that the parlor may hold the request for the tables */
+#define ROWS 17                         /* the rows of tables that one screenful of the lobby shows, about */
+static unsigned char norows;            /* the parlor refused ROWS */
+
+static unsigned char ask(unsigned char rq, unsigned int *tag, unsigned char bit, unsigned char secs)
 {
-    q_req(RQ_LIST);
-    ntab = 0;
-    r_each = tab_line;
-    net_req();
-    q_req(RQ_INVITATIONS);
-    ninv = 0;
-    r_each = inv_line;
-    net_req();
-    if (first >= ntab + ninv)
-        first = 0;
+    unsigned char k;
+again:
+    q_req(rq);
+    if (held & bit) {
+        q_add("tag=");
+        q_cat(utoa10(*tag));
+    }
+    if (!norows) {
+        q_add("rows=");
+        q_cat(utoa10(rq == RQ_LIST ? ROWS : MAXI));
+    }
+    if (rq == RQ_LIST)
+        q_add("fields=id,game,fill,status,names");
+    if (secs) {
+        q_add("wait=");
+        q_cat(utoa10(secs));
+        net_wait = secs;
+    }
+    r_each = rq == RQ_LIST ? tab_line : inv_line;
+    new_tag = *tag;
+    k = net_req();
+    if (k == R_ERR && !norows) {
+        norows = 1;
+        goto again;
+    }
+    if (k != R_OK) {
+        held &= ~bit;
+        return 0;
+    }
+    held |= bit;
+    if (!r_n)
+        return 0;
+    *tag = new_tag;
+    return 1;
+}
+
+/* The lists again: 1 when either one has changed. */
+static unsigned char load_lists(void)
+{
+    unsigned char c = ask(RQ_LIST, &tag_t, 1, 0);
+    c |= ask(RQ_INVITATIONS, &tag_i, 2, 0);
     clk_sync();
+    return c;
 }
 
 static unsigned char row;
@@ -258,6 +323,8 @@ static void draw_lobby(void)
     unsigned char i, n;
     struct tab *t;
     struct inv *v;
+    if (first >= ntab + ninv)
+        first = 0;
     gr_mode();
     ui_cls();
     ui_ink(F_BLACK, F_WHITE);
@@ -326,6 +393,7 @@ static void draw_lobby(void)
 static unsigned char __fastcall__ at_table(unsigned int id)
 {
     unsigned char k = table_play(id);
+    held = 0;                           /* (the table has used the memory that holds the lists) */
     if (k != 4)
         return k;
     tutorial();
@@ -340,17 +408,41 @@ unsigned char lobby(void)
     unsigned int last, id;
     load_gam();
     first = 0;
+    held = 0;
+    norows = 0;
+redo:
+    redraw = 1;
 refresh:
     if (net_lost)
         return 0;
-    load_lists();
-    draw_lobby();
+    if (load_lists() | redraw)
+        draw_lobby();
+    redraw = 0;
     if (said)
         cmd_show();
     said = 0;
     last = ticks;
     for (;;) {
-        k = ui_poll();
+        if (held == 3) {
+            /* The parlor holds a request for the tables until they change (or WAIT seconds are up), and
+               the player's key or click ends it (net_key). When the time is up or the tables have
+               changed, the invitations are looked at, and the lobby waits again. */
+            net_key = 0;
+            i = ask(RQ_LIST, &tag_t, 1, WAIT);
+            k = net_key;
+            if (!k || i) {
+                if (!k) {
+                    i |= ask(RQ_INVITATIONS, &tag_i, 2, 0);
+                    clk_sync();
+                }
+                if (i)
+                    draw_lobby();       /* (a key that came as the tables changed is let go) */
+                if (net_lost)
+                    return 0;
+                continue;
+            }
+        } else
+            k = ui_poll();
         if (net_lost)
             return 0;
         if (k == '?') {
@@ -372,7 +464,7 @@ help:
                 return 3;
             said = k & C_SAID;
             if (k & (C_SENT | C_REDRAW))
-                goto refresh;
+                goto redo;
             if (said)
                 cmd_show();
             continue;
@@ -412,17 +504,17 @@ help:
                 q_add("a2disp");
                 q_add(mono ? "mono" : "colour");
                 net_req();
-                goto refresh;
+                goto redo;
             }
             if (k == ID_TUTOR) {
                 tutorial();
-                goto refresh;
+                goto redo;
             }
             if (k == B_NEW) {
                 id = ovl_load(OVL_NEWGAME) ? NEWGAME->run() : 0;
                 if (id && (i = at_table(id)) != 0)
                     return i;
-                goto refresh;
+                goto redo;
             }
             if (k >= ID_ACC && k < ID_ACC + MAXI) {
                 /* the invitation's dialog: Accept sits down there, Decline declines it */
@@ -443,7 +535,7 @@ help:
                     q_num(invs[i].id);
                     q_add(me);
                     net_req();
-                    goto refresh;
+                    goto redo;
                 }
                 q_req(RQ_JOIN);
                 q_num(invs[i].id);
@@ -453,7 +545,7 @@ help:
                 }
                 if ((i = at_table(invs[i].id)) != 0)
                     return i;
-                goto refresh;
+                goto redo;
             }
             if (k < MAXTAB) {
                 if (!tabs[k].mine) {
@@ -466,10 +558,10 @@ help:
                 }
                 if ((i = at_table(tabs[k].id)) != 0)
                     return i;
-                goto refresh;
+                goto redo;
             }
         }
-        if (ticks - last > 1800)        /* every 30 seconds */
+        if (held != 3 && ticks - last > 1800)   /* (lists that are not held: every 30 seconds) */
             goto refresh;
     }
 }

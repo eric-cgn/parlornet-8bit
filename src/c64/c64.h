@@ -5,8 +5,8 @@
    disk (disk.s):
      $0002-$008F  zero page (cc65's and ours); the KERNAL's above
      $0400-$05FF  the serial line's receive and send rings
-     $0600-$07FF  cc65's C stack
-     $0800-$0CFF  the reply buffer and LOWBSS (net.c), and PARLORNET before them
+     $0600-$06FF  cc65's C stack
+     $0700-$0CFF  the reply buffer and LOWBSS (net.c), and PARLORNET before them
      $0D00-       the program (PN.MAIN), then its zeroed data, then the lobby and the tables (PN.PARLOR,
                  loaded before the first sign-in: ovl.c)
      OVL_ADDR-$BFFF one overlay at a time (OVL_ADDR from build.sh's C64_OVL): the sign-in, a game, the start

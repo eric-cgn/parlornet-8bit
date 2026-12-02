@@ -1,0 +1,24 @@
+# The lobby on a parlor that allows at most 10 rows in a list (lists.max, the setting in
+# test/lab/site/lists10.conf), for a player made first with lab/manytables.py (4 tables of their own, 2
+# invitations and 18 tables waiting for a player):
+#   python3 test/lab/manytables.py nora 16501
+#   SETTINGS=test/lab/site/lists10.conf test/lab/parlor.sh
+# The lobby asks for 17 rows, and the parlor refuses it with ERROR SYNTAX (the log of the line shows the
+# request and the refusal). The lobby then asks for the parlor's own number of rows: the player's 4 tables
+# and 10 of the others, and the same two invitations (lr_lobby).
+wait 120
+caps
+title 1800
+waittext ParlorNet: connect 1200
+hold cfg_tutor 1 30
+type P
+waittext Name: 900
+type nora\r
+waittext Password 600
+type Swordfish 1997\r
+wait 1200
+snap lr_lobby
+click 205
+wait 120
+snap lr_more
+exit

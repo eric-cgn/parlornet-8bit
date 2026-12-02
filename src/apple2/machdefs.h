@@ -7,9 +7,14 @@
 #ifdef IIGS
 #define MACHINE_SERIAL 0                /* Marinetti only: no console, no dialer */
 #define MACHINE_LOWBSS                  /* the move tokens and chat parts in low memory (parlorgs.cfg) */
+#define MACHINE_LOW_NAMES               /* the names at the table too */
 #else
 #define MACHINE_SERIAL 1                /* the Super Serial Card (or the Uthernet II) */
+#define MACHINE_LOW_TB                  /* the line being typed in low memory (parlor.cfg) */
 #endif
+#define MACHINE_LOW_LINES               /* the line buffers, the lobby's list of games and a dialog's */
+#define MACHINE_LOW_GAMS                /* words in low memory, which the program's own space has no room for */
+#define MACHINE_LOW_WORDS
 
 #define MACHINE_PHRASES                 /* the Chat screen lists the set phrases */
 

@@ -23,6 +23,14 @@ extern unsigned char net_again;         /* requests sent again after a broken re
 extern unsigned char net_unsure;        /* the last request changes something and its reply came broken: it
                                            may have taken, so read the table or the list again */
 
+extern unsigned char net_wait;          /* the next net_req is a request that waits (q has wait=secs): net_wait is the secs.
+                                           net_req looks at the line a tick or two at a time, and at the keyboard and
+                                           the mouse (ui_poll) in between. When the player has pressed a key or clicked
+                                           (net_key, which is what ui_poll gave), net_req sends STOP and reads the wait's
+                                           reply, OK = when nothing had changed. net_req sets net_wait back to 0. */
+extern unsigned char net_key;
+extern unsigned char net_stopped;       /* the wait ended because of net_key */
+
 enum { R_NONE, R_OK, R_ERR, R_ASK };
 unsigned char net_req(void);            /* send q (below), read the reply */
 unsigned char net_more(void);           /* after r_more: the reply's next page, handed out as before */
