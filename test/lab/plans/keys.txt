@@ -7,7 +7,7 @@ title 1800
 waittext ParlorNet: connect 1200
 hold cfg_tutor 1 30
 type C
-waittext Console 600
+waittext native port 600
 wait 30
 snap oa_enhanced
 oa Q
@@ -35,13 +35,15 @@ key ret
 wait 200
 wait 1300
 click 247
-wait 120
+settle
 snap oa_keys
-click 247
-wait 120
+arrows R
+settle
 snap oa_keys2
+key esc
+settle
 oa V
-wait 300
+settle
 snap gw2_values
 key ret
 wait 600
@@ -60,8 +62,12 @@ need gwlay ann Swordfish 1997
 key ret
 wait 1500
 snap gw2_color
-oa D
-wait 900
+hold mono 1 30
+wait 40
+type ?
+settle
+key esc
+settle
 set :a2video:a2_video_config Monitor type 5
 wait 30
 need gwlay ann Swordfish 1997

@@ -47,8 +47,11 @@ wait 1200
 snap ck_table
 key esc
 wait 600
-# sign out: the sign-in screen has no clock, and the next sign-in starts from 0m
+# sign out (the lobby asks first, and the question starts on No): the sign-in screen has no clock, and the next
+# sign-in starts from 0m
 click 203
+wait 300
+type y
 waittext Signed out 1800
 wait 300
 dumptext ck_out
@@ -58,7 +61,12 @@ waittext assword 600
 type Swordfish 1997\r
 wait 900
 snap ck_lobby2
-# close the connection, then a new one: the time starts again
+# sign out again and close the connection from the name prompt, then a new one: the time starts again
+oa q
+wait 300
+type y
+waittext Signed out 1800
+wait 300
 oa q
 waittext quit to the Finder 900
 key p
@@ -70,6 +78,10 @@ waittext assword 600
 type Swordfish 1997\r
 wait 900
 snap ck_lobby3
+oa q
+wait 300
+type y
+waittext Signed out 1800
 oa q
 waittext quit to the Finder 900
 oa q
