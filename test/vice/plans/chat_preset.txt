@@ -1,7 +1,7 @@
 # Chat at a parlor that limits chat to its set phrases (the lab parlor with SETTINGS=test/lab/site/preset.conf).
 # At a Reversi table seated with the bot:
-#   1. The chat view (Commodore-T) and a line that is not a phrase: the parlor refuses it, and the note says
-#      so over two rows, whole (cp_refused). The C64's program has no room to list the phrases on the chat view.
+#   1. The chat view (Commodore-T) lists the phrases above what has been said (cp_chat). A line that is not
+#      a phrase is refused, and the note says so over two rows, whole (cp_refused).
 #   2. /phrases typed in the chat view runs as a command and shows the phrases as pages (cp_phrases); Esc
 #      closes them and the table comes back.
 #   3. A number says that phrase (cp_said). /say 5 does the same from the chat view (cp_say), and /report
