@@ -19,6 +19,7 @@ CHECK
 INVITATIONS
 CHATMODE
 MORE
+STOP
 
 [requests that change something]
 MOVE
@@ -42,6 +43,7 @@ BYE
 
 [replies and event kinds]
 EVENT
+TAG
 TABLE
 INVITATION
 GAME
