@@ -1,0 +1,9 @@
+# The lobby's wait on the IIgs (gs.sh, with GSREAL=1, so that the emulator runs at the speed of a IIgs and the parlor's seconds are real ones). The lobby asks the parlor for its tables with a tag and a wait of 30 seconds, and the
+# parlor holds the request until the list changes. The plan signs up wanda, whose lobby has none of her own tables
+# (gs_lw_empty). The orchestrator (need tbl) signs up walt, who opens a Reversi table. It is in wanda's lobby within
+# 5 seconds (gs_lw_new), where the old refresh every 30 seconds would not show it. The plan puts the pointer on the
+# third Join, waits 70 seconds with nothing new, and where shows the pointer on the same Join (gs_lw_quiet), since
+# an answer of "no change" draws nothing. A key pressed while the parlor holds the request is answered at once.
+# ? opens the help (gs_lw_help) and Esc closes it, a second table of walt's shows (gs_lw_second), New game opens its list
+# of games (gs_lw_newgame), and Sign out asks first (gs_lw_dialog) and brings back the name prompt (gs_lw_out).
+# test/lab/linebytes.py reads what the line carried.

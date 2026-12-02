@@ -6,7 +6,7 @@
 # orchestrator (orch.py). The network is internal: nothing leaves it, and no container has extra privileges.
 # The Apple joystick is in the game port. test/mame/gsrun.lua follows the plan; screenshots (704 by 462), text dumps and the logs go to OUTDIR.
 #
-# usage: GSROMS=dir GSHD=disk.2mg PARLORNET=checkout test/lab/gs.sh PLAN OUTDIR
+# usage: GSROMS=dir GSHD=disk.2mg PARLORNET=checkout [GSREAL=1] test/lab/gs.sh PLAN OUTDIR
 # (GSLINE=host:port sends the modem line somewhere else on the network, such as a relay that logs it.)
 # GSROMS has MAME's apple2gs and a2cffa2 ROM sets, and GSHD is a 32MB hard disk image with System 6.0.1 and
 # Marinetti, set up for SLIP (the Direct Connect link layer) on the modem port at 9600 baud: address 10.0.2.15, DNS
@@ -71,6 +71,10 @@ cat > "$OUTDIR/cfg/apple2gs.cfg" <<'CFG'
 </mameconfig>
 CFG
 
+# MAME runs the IIgs without a throttle, as fast as it can, which is faster than a IIgs. GSREAL=1 runs it at
+# its own speed, for a plan that depends on the parlor's clock, which counts real seconds (lobby_wait).
+THROTTLE=-nothrottle
+[ -n "${GSREAL:-}" ] && THROTTLE=-throttle
 # slirp, and the lab parlor with its bot and the orchestrator
 docker rm -f parlornet-gsslirp parlornet-gsparlor >/dev/null 2>&1 || true
 docker run -d --rm --name parlornet-gsslirp --network "$NET" parlornet-gslab-slirp >/dev/null
@@ -97,7 +101,7 @@ docker run --rm --network "$NET" -e GSPLAN=/plan.txt -v "$GSROMS:/roms:ro" -v "$
 	-v "$(cd "$(dirname "$PLAN")" && pwd)/$(basename "$PLAN"):/plan.txt:ro" -v "$OUTDIR:/out" \
 	-v "$WORK/disks:/disks" -v "$XCHG:/xchg" "$IMAGE" sh -c "cd /out && /usr/games/mame apple2gs -rompath /roms \
 		-cfg_directory /out/cfg -sl7 cffa2 -hard1 /disks/hd.2mg -flop3 /disks/parlornet-gs.2mg \
-		-modem null_modem -bitb socket.${GSLINE:-parlornet-gsslirp:2323} -gameio joy -nothrottle -video none -sound none -skip_gameinfo \
+		-modem null_modem -bitb socket.${GSLINE:-parlornet-gsslirp:2323} -gameio joy $THROTTLE -video none -sound none -skip_gameinfo \
 		-autoboot_script /scripts/gsrun.lua 2>&1 | grep -v -E 'XDG_RUNTIME|ALSA|seconds_to_run|REDUMP|might not run' || true"
 cp "$SRV/core.log" "$SRV/bot.log" "$SRV/orch.log" "$OUTDIR/" 2>/dev/null || true
 docker rm -f parlornet-gsslirp parlornet-gsparlor >/dev/null 2>&1 || true

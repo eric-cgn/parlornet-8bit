@@ -1,0 +1,53 @@
+# The lobby with more tables than fit on one screen, of every game, and its names after a table, on the IIgs (as
+# lobby_names.txt does on the IIe). need many makes the player first: 4 tables of their own, 2 invitations and
+# 18 tables waiting for a player. gs_ln_lobby shows the first screenful and More, gs_ln_more the rest and Back
+# to the start, gs_ln_back the first again. Then the player's Backgammon table is opened and left:
+# gs_ln_after_table must show the same names as gs_ln_lobby, and gs_ln_newgame the games' names in the list of
+# New game. Each name is a game's, never stray characters.
+wait 2400
+dclick 568 66
+wait 300
+dclick 86 49
+title 1800
+waittext quit to the Finder 1800
+key s
+waittext settings 300
+key 1
+wait 30
+key ctrl+x
+type parlor\r
+wait 30
+key ret
+waittext quit to the Finder 600
+need many nora Swordfish 1997
+wait 60
+key p
+waittext Name: 3600
+type nora\r
+waittext Password 600
+type Swordfish 1997\r
+wait 6000
+type n
+wait 900
+snap gs_ln_lobby
+click 205
+wait 300
+snap gs_ln_more
+click 205
+wait 300
+snap gs_ln_back
+click 0
+wait 1800
+snap gs_ln_table
+key esc
+wait 900
+snap gs_ln_after_table
+click 205
+wait 300
+snap gs_ln_after_more
+click 200
+wait 600
+snap gs_ln_newgame
+key esc
+wait 300
+exit

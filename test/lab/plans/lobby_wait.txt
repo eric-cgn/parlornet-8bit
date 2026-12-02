@@ -1,0 +1,9 @@
+# The lobby's wait (run.sh). The lobby asks the parlor for its tables with a tag and a wait of 30 seconds, and the
+# parlor holds the request until the list changes. The plan signs up wanda, whose lobby has none of her own tables
+# (lw_empty). The orchestrator (need tbl) signs up walt, who opens a Reversi table. It is in wanda's lobby within
+# 5 seconds (lw_new), where the old refresh every 30 seconds would not show it. The plan puts the pointer on the
+# third Join, waits 70 seconds with nothing new, and where shows the pointer on the same Join (lw_quiet), since
+# an answer of "no change" draws nothing. A key pressed while the parlor holds the request is answered at once.
+# ? opens the help (lw_help) and Esc closes it, a second table of walt's shows (lw_second), New game opens its list
+# of games (lw_newgame), and Sign out asks first (lw_dialog) and brings back the name prompt (lw_out).
+# test/lab/linebytes.py reads what the line carried.
