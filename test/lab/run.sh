@@ -35,7 +35,15 @@ for s in t_n t_cur t_c t_r t_id mono cfg_number cfg_tutor; do
 done > "$XCHG/addr.txt"
 # t_rc comes just before t_id in memory (32 bytes each); the map lists only the variables other files use
 printf 't_rc %X\n' $((0x$(grep '^t_id ' "$XCHG/addr.txt" | awk '{print $2}') - 32)) >> "$XCHG/addr.txt"
-cp "$TEST/mame/run.lua" "$TEST/mame/w5100.lua" "$TEST/mame/joy.lua" "$SCRIPTS/"
+# STACKWATCH=1: the runner measures how much of the C stack the plan uses (mame/stackwatch.lua)
+rm -f "$XCHG/stackwatch"
+if [ -n "${STACKWATCH:-}" ]; then
+	touch "$XCHG/stackwatch"
+	for s in __CSTACK_START__:cstack_start __CSTACK_SIZE__:cstack_size sp:sp; do
+		printf '%s %s\n' "${s#*:}" "$(grep -o "^${s%%:*}  *[0-9A-F]*\|[ ]${s%%:*}  *[0-9A-F]*" "$DISKDIR/parlor.map" | head -1 | awk '{print $2}')"
+	done >> "$XCHG/addr.txt"
+fi
+cp "$TEST/mame/run.lua" "$TEST/mame/w5100.lua" "$TEST/mame/joy.lua" "$TEST/mame/stackwatch.lua" "$SCRIPTS/"
 if [ "$PORT" = 16601 ] || [ "${DIRECT:-}" = 1 ]; then
 	awk '{ print } /^title/ && !done { print "hold cfg_number 0 30"; done = 1 }' "$PLAN" > "$SCRIPTS/plan.txt"
 else

@@ -177,6 +177,14 @@ for line in open(os.path.join(XCHG, "labels.txt")):      # ld65's -Ln: "al 007DF
         name = parts[2].lstrip(".")
         ADDR.setdefault(name[1:] if name.startswith("_") else name, int(parts[1], 16))
 
+# STACKWATCH=1 (run.sh): the plan's use of the C stack. When the program runs, the stack area below the stack
+# pointer is filled with $A5, and each time the runner waits it reads how far up the pattern has been written
+# over, and logs each new high-water mark ("stack N bytes") and, at the end, "stack max N of SIZE".
+STACK = None
+if os.path.exists(os.path.join(XCHG, "stackwatch")):
+    STACK = {"start": ADDR["_CSTACK_START__"], "size": ADDR["_CSTACK_SIZE__"], "sp": ADDR["sp"],
+             "painted": False, "best": 0, "overall": 0}
+
 steps = [l.rstrip("\n") for l in open(PLAN) if l.strip() and not l.startswith("#")]
 log = open(os.path.join(OUT, "run.log"), "w", buffering=1)
 mon = Mon()
@@ -203,9 +211,33 @@ def tick():
     mon.resume()
 
 
+def stack_watch():
+    st = STACK
+    top = st["start"] + st["size"]
+    if not st["painted"]:
+        d = mon.get(st["sp"], 2)
+        sp = d[0] | (d[1] << 8)
+        if st["start"] + 8 < sp <= top:
+            mon.put(st["start"], bytes([0xA5]) * (sp - st["start"]))
+            st["painted"] = True
+            note("stack painted %04X-%04X, sp %04X" % (st["start"], sp - 1, sp))
+        mon.resume()
+        return
+    d = mon.get(st["start"], st["size"])
+    n = 0
+    while n < len(d) and d[n] == 0xA5:
+        n += 1
+    mon.resume()
+    if st["size"] - n > st["best"]:
+        st["best"] = st["size"] - n
+        note("stack %d bytes, lowest %04X" % (st["best"], st["start"] + n))
+
+
 def wait(n):
     end = time.time() + n * FRAME
     while time.time() < end:
+        if STACK:
+            stack_watch()
         if holds:
             tick()
         time.sleep(min(0.1, max(0, end - time.time())))
@@ -510,7 +542,22 @@ def run():
                 time.sleep(FRAME)
             out.close()
             note("track %s: %d flights, %d rows, %d snaps" % (name, flights, rows, shots))
+        elif cmd == "stack":
+            # stack NAME (with STACKWATCH=1): the mark since the last one, "stack NAME used N", and the area filled again
+            if STACK:
+                stack_watch()
+                note("stack %s used %d" % (rest, STACK["best"]))
+                STACK["overall"] = max(STACK["overall"], STACK["best"])
+                d = mon.get(STACK["sp"], 2)
+                sp = d[0] | (d[1] << 8)
+                if STACK["start"] + 8 < sp <= STACK["start"] + STACK["size"]:
+                    mon.put(STACK["start"], bytes([0xA5]) * (sp - STACK["start"]))
+                    STACK["best"] = 0
+                mon.resume()
         elif cmd == "exit":
+            if STACK:
+                stack_watch()
+                note("stack max %d of %d" % (max(STACK["best"], STACK["overall"]), STACK["size"]))
             note("exit")
             return
         else:

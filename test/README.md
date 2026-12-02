@@ -53,6 +53,13 @@ A2ROMS=~/roms test/lab/run.sh 16601 build/parlornet.dsk test/lab/plans/backgammo
   in only as much as its 2K receive buffer has room for, and the rest waits. Run a plan with `ETH=1` to
   use them (`uthernet.txt`).
 - `lab/pngscale.py` scales MAME's snapshots (560 by 192) to 560 by 384.
+- `STACKWATCH=1` in front of `run.sh`, `gs.sh` or `vice/run.sh` makes the runner measure how much of cc65's C stack the
+  plan uses. When the program first runs, the runner fills the stack area below the stack pointer with $A5. A
+  frame at a time (the VICE runner at each wait) it reads how far the pattern has been written over, and the log
+  gets a line "stack N bytes" for each new high-water mark and "stack max N of SIZE" at `exit`. The MAME runners
+  also log the deepest write with the 6502 stack at that moment, whose return addresses give the call chain
+  (`mame/stackwatch.lua`). The step `stack NAME` logs the mark since the last one ("stack NAME used N") and fills
+  the area again, so that each screen of a plan has a mark of its own.
 
 `plans/waiting.txt` opens a table of each of the ten games with Wait for anyone, one after another, and shows its waiting table (`wt_NAME.png`): the game's empty board, with "Waiting for a second player." and "Type /invite bot to play the bot." under it. `plans/gs_waiting.txt` does the same on the IIgs, and `vice/plans/waiting.txt` on the C64.
 
