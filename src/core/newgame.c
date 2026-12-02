@@ -38,7 +38,7 @@ static unsigned char choose(const char *title, const char *const *items, unsigne
     ui_point(0);
     for (;;) {
         k = ui_poll();
-        if (k == K_ESC)
+        if (k == K_ESC || k == K_BACK)
             return 255;
         if (k == U_CLICK)
             return ui_clicked == B_BACK ? 255 : ui_clicked;
