@@ -191,11 +191,15 @@ static void inv_line(void)
    carries it, and the parlor answers OK = if nothing has changed: no lines come, and the list stays as it is.
    The request asks for as many rows as the lobby can show, and a list longer than that ends with MORE, which
    the lobby does not ask for. A parlor that allows fewer rows than that refuses the request (ERROR SYNTAX),
-   and then the lobby asks for the parlor's own number of rows. Returns 1 when a new list has come. */
+   and then the lobby asks for the parlor's own number of rows. With secs, the parlor holds the request until
+   the list changes or secs seconds are up (the list must be held, since a wait needs the tag), and net_req
+   looks at the keyboard and the mouse meanwhile: net_key is what the player did. Returns 1 when a new list
+   has come. */
+#define WAIT 30                         /* the seconds that the parlor may hold the request for the tables */
 #define ROWS 17                         /* the rows of tables that one screenful of the lobby shows, about */
 static unsigned char norows;            /* the parlor refused ROWS */
 
-static unsigned char ask(unsigned char rq, unsigned int *tag, unsigned char bit)
+static unsigned char ask(unsigned char rq, unsigned int *tag, unsigned char bit, unsigned char secs)
 {
     unsigned char k;
 again:
@@ -210,6 +214,11 @@ again:
     }
     if (rq == RQ_LIST)
         q_add("fields=id,game,fill,status,names");
+    if (secs) {
+        q_add("wait=");
+        q_cat(utoa10(secs));
+        net_wait = secs;
+    }
     r_each = rq == RQ_LIST ? tab_line : inv_line;
     new_tag = *tag;
     k = net_req();
@@ -231,10 +240,8 @@ again:
 /* The lists again: 1 when either one has changed. */
 static unsigned char load_lists(void)
 {
-    unsigned char c = ask(RQ_LIST, &tag_t, 1);
-    c |= ask(RQ_INVITATIONS, &tag_i, 2);
-    if (first >= ntab + ninv)
-        first = 0;
+    unsigned char c = ask(RQ_LIST, &tag_t, 1, 0);
+    c |= ask(RQ_INVITATIONS, &tag_i, 2, 0);
     clk_sync();
     return c;
 }
@@ -316,6 +323,8 @@ static void draw_lobby(void)
     unsigned char i, n;
     struct tab *t;
     struct inv *v;
+    if (first >= ntab + ninv)
+        first = 0;
     gr_mode();
     ui_cls();
     ui_ink(F_BLACK, F_WHITE);
@@ -414,7 +423,26 @@ refresh:
     said = 0;
     last = ticks;
     for (;;) {
-        k = ui_poll();
+        if (held == 3) {
+            /* The parlor holds a request for the tables until they change (or WAIT seconds are up), and
+               the player's key or click ends it (net_key). When the time is up or the tables have
+               changed, the invitations are looked at, and the lobby waits again. */
+            net_key = 0;
+            i = ask(RQ_LIST, &tag_t, 1, WAIT);
+            k = net_key;
+            if (!k || i) {
+                if (!k) {
+                    i |= ask(RQ_INVITATIONS, &tag_i, 2, 0);
+                    clk_sync();
+                }
+                if (i)
+                    draw_lobby();       /* (a key that came as the tables changed is let go) */
+                if (net_lost)
+                    return 0;
+                continue;
+            }
+        } else
+            k = ui_poll();
         if (net_lost)
             return 0;
         if (k == '?') {
@@ -533,7 +561,7 @@ help:
                 goto redo;
             }
         }
-        if (ticks - last > 1800)        /* every 30 seconds */
+        if (held != 3 && ticks - last > 1800)   /* (lists that are not held: every 30 seconds) */
             goto refresh;
     }
 }
