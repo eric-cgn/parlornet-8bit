@@ -1,7 +1,8 @@
-# The mouse at a table on the IIgs (test/lab/gs.sh): from the Finder to a new Reversi game against the bot as
-# gs_end_reversi.txt does, then the pointer moved by raw mouse counts (mrel) and the button pressed. `where` logs the
-# grid and cell under the pointer (a board is the grid 1, its cells counted row by row), and the message line
-# says what the click on that square did.
+# The IIgs's own mouse (test/lab/gs.sh) in the lobby, two menus, a Reversi board and two dialogs, from the Finder.
+# The runner moves the ADB mouse (mpoint puts the pointer on a cell of a grid, mrel moves by raw counts) and presses its
+# button (mclick). `where` logs the grid the pointer is on and its cell, so each move shows what the program took
+# the pointer for, and the snapshots show what each click did. The program reads the mouse at each pass of its
+# loop, so after a screen has been drawn the plan settles before it moves the mouse.
 wait 2400
 snap gs_desktop
 dclick 568 66
@@ -25,7 +26,7 @@ waittext Name: 3600
 snap gs_connected
 type new\r
 waittext want 300
-type rex\r
+type gmo\r
 waittext password 600
 type Swordfish 1997\r
 waittext again 600
@@ -35,28 +36,80 @@ type n
 wait 600
 wait 900
 snap gs_lobby
-click 200
-wait 200
-click 8
-wait 200
-click 0
-wait 200
-wait 1800
-snap end_reversi_start
-mrel 60 40
-wait 30
-mrel 60 40
-wait 30
+# the lobby: New game is the grid 200 and Sign out 203, and the empty part of the screen has no grid
+mpoint 200
 where
-snap mouse_a
-mrel 40 20
-wait 30
+snap gs_mo_lobby_new
+mpoint 203
 where
-snap mouse_b
-mdown
-wait 10
-mup
-wait 300
+mrel -110 -60
 where
-snap mouse_click
+snap gs_mo_lobby_empty
+# a click on New game opens the list of games
+mpoint 200
+mclick
+settle 1800
+snap gs_mo_menu
+# the list: Reversi is the ninth entry (the grid 8), and a click on it asks against whom
+mpoint 8
+where
+snap gs_mo_menu_reversi
+mclick
+settle 1800
+snap gs_mo_whom
+# Play the bot is the first entry (the grid 0)
+mpoint 0
+where
+snap gs_mo_whom_bot
+mclick
+settle 1800
+snap gs_mo_board
+# the board is the grid 1, its squares counted row by row: d3 is the cell 19, a1 the cell 0 and h8 the cell 63
+mpoint 1 19
+where
+snap gs_mo_board_d3
+mpoint 1 0
+where
+mpoint 1 63
+where
+snap gs_mo_board_h8
+# a click on d3 places a disc
+mpoint 1 19
+mclick
+wait 400
+settle 1800
+snap gs_mo_board_placed
+# a click on a square where no disc goes says so, and Resign is the button 249, which asks first
+mpoint 1 0
+mclick
+wait 60
+snap gs_mo_board_a1
+mpoint 249
+where
+mclick
+settle 1800
+snap gs_mo_resign
+# the dialog's buttons are the grids 0 (Yes) and 1 (No), and the question starts on No
+mpoint 0
+where
+snap gs_mo_resign_yes
+mpoint 1
+where
+mclick
+settle 1800
+snap gs_mo_resign_no
+# Lobby is the button 250 (the game goes on), and in the lobby a click on Sign out asks first
+mpoint 250
+mclick
+settle 1800
+snap gs_mo_lobby2
+mpoint 203
+mclick
+settle 1800
+snap gs_mo_out_dialog
+mpoint 0
+where
+mclick
+waittext Signed out 900
+snap gs_mo_out
 exit

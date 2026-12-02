@@ -1,0 +1,98 @@
+# The AppleMouse II card (run.sh puts one in slot 4) in the lobby, two menus, a Reversi board and two dialogs. The
+# runner moves the card's mouse (mpoint puts the pointer on a cell of a grid by the mouse, mto on a place) and presses its
+# button (mclick). `where` logs the grid the pointer is on and its cell, so each move shows what the program took the
+# pointer for, and the snapshots show what each click did. The program reads the card at each pass of its loop, so
+# after a screen has been drawn (a load from the disk keeps it from reading) the plan settles before it moves the mouse.
+wait 120
+caps
+title 1800
+waittext ParlorNet: connect 1200
+hold cfg_tutor 1 30
+type P
+waittext Name: 900
+type new\r
+waittext want 300
+type moj\r
+waittext password 600
+type Swordfish 1997\r
+waittext again 600
+type Swordfish 1997\r
+settle 1800
+snap mo_lobby
+# the lobby: New game is the grid 200 and Sign out 203, and the empty part of the screen has no grid
+mpoint 200
+where
+snap mo_lobby_new
+mpoint 203
+where
+mto 150 140
+where
+snap mo_lobby_empty
+# a click on New game opens the list of games
+mpoint 200
+mclick
+settle 1800
+snap mo_menu
+# the list: Reversi is the ninth entry (the grid 8), and a click on it asks against whom
+mpoint 8
+where
+snap mo_menu_reversi
+mclick
+settle 1800
+snap mo_whom
+# Play the bot is the first entry (the grid 0)
+mpoint 0
+where
+snap mo_whom_bot
+mclick
+settle 1800
+snap mo_board
+# the board is the grid 1, its squares counted row by row: d3 is the cell 19, a1 the cell 0 and h8 the cell 63
+mpoint 1 19
+where
+snap mo_board_d3
+mpoint 1 0
+where
+mpoint 1 63
+where
+snap mo_board_h8
+# a click on d3 places a disc
+mpoint 1 19
+mclick
+wait 400
+settle 1800
+snap mo_board_placed
+# a click on a square where no disc goes says so, and Resign is the button 249, which asks first
+mpoint 1 0
+mclick
+wait 60
+snap mo_board_a1
+mpoint 249
+where
+mclick
+settle 1800
+snap mo_resign
+# the dialog's buttons are the grids 0 (Yes) and 1 (No), and the question starts on No
+mpoint 0
+where
+snap mo_resign_yes
+mpoint 1
+where
+mclick
+settle 1800
+snap mo_resign_no
+# Lobby is the button 250 (the game goes on), and in the lobby a click on Sign out asks first
+mpoint 250
+mclick
+settle 1800
+snap mo_lobby2
+mpoint 203
+mclick
+settle 1800
+snap mo_out_dialog
+mpoint 0
+where
+mclick
+waittext Signed out 900
+snap mo_out
+exit
