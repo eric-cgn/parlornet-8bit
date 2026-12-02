@@ -110,16 +110,16 @@ static unsigned char __fastcall__ hand_out(unsigned int n)
 static unsigned int got;                /* the bytes of the last page */
 static unsigned int gap;                /* for the next reply, sr_gap; 0: as long as sr_ticks */
 
-/* The first page of the reply to a request that waits. The line is looked at two ticks at a time, and the
-   keyboard and the mouse between, so that the program can answer its player while the parlor holds the request.
-   Once the player has pressed a key or clicked (net_key), STOP goes out, and the wait's own reply comes first,
-   as soon as the parlor has it. If nothing comes within a minute (the wait is half of it at most), that is no
-   reply. */
+/* The first page of the reply to a request that waits. The line is looked at a tick at a time (the reader
+   gives up when the next tick comes, so 0 means one tick at most), and the keyboard and the mouse between, so
+   that the program can answer its player while the parlor holds the request. Once the player has pressed a
+   key or clicked (net_key), STOP goes out, and the wait's own reply comes first, as soon as the parlor has it.
+   If nothing comes within a minute (the wait is half of it at most), that is no reply. */
 static unsigned int wait_reply(void)
 {
     static unsigned int t0;
     t0 = ticks;
-    sr_ticks = 2;
+    sr_ticks = 0;
     while (!(got = ser_reply())) {
         if ((net_key = ui_poll()) != 0) {
             net_stopped = 1;
