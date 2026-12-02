@@ -30,7 +30,8 @@
 --                      $D000-$DFFF it waits for a frame where the language card's bank 2 (the overlays') is in
 --   watch HEX          from now on, log the frame whenever the byte at HEX changes ("120 mark 3"): a build
 --                      with DHR_TIMING marks Backgammon's drawing at $FEFF (draw/backgammon.c)
---   exit
+--   stack NAME         (with STACKWATCH=1) log the C stack's mark since the last one as "stack NAME used N", and start over
+--   exit               (with STACKWATCH=1 in run.sh the log also has the C stack's high-water mark: stackwatch.lua)
 -- Addresses of the pointer's targets, from the link map (/xchg/addr.txt: name hex per line).
 -- The Uthernet II test double, when the lab asks for it.
 do
@@ -100,12 +101,28 @@ kbd_tap = space:install_read_tap(0xC000, 0xC000, "kbd", function(offset, data, m
 end)
 
 local joy = dofile("/scripts/joy.lua")    -- the Apple joystick (run.sh gives MAME -gameio joy)
+local stack_step, stack_report, stack_mark
+do
+  local f = io.open("/xchg/stackwatch", "r")
+  if f and ADDR.cstack_start then
+    f:close()
+    stack_step, stack_report, stack_mark = dofile("/scripts/stackwatch.lua")({
+      start = ADDR.cstack_start, size = ADDR.cstack_size, spaddr = function() return ADDR.sp end,
+      log = function(s) log:write(string.format("%d %s\n", frame, s)) end,
+      base = function() return 0 end,
+      -- (the kit's reads and writes of the auxiliary memory and zero page: RAMRD, RAMWRT, ALTZP)
+      skip = function() return space:read_u8(0xC013) >= 0x80 or space:read_u8(0xC014) >= 0x80
+        or space:read_u8(0xC016) >= 0x80 end,
+    })
+  end
+end
 local joy_until = nil
 
-local frame = 0
+frame = 0
 local watch_addr, watch_v = nil, nil
 sub = emu.add_machine_frame_notifier(function()
   frame = frame + 1
+  if stack_step then stack_step() end
   if watch_addr then
     local v = space:read_u8(watch_addr)
     if v ~= watch_v then log:write(frame .. " mark " .. v .. "\n"); watch_v = v end
@@ -310,7 +327,11 @@ sub = emu.add_machine_frame_notifier(function()
     log:write(frame .. " mark " .. watch_v .. "\n"); i = i + 1
   elseif cmd == "nostick" then
     joy.nostick(space, rest == "1"); i = i + 1
+  elseif cmd == "stack" then
+    if stack_mark then stack_mark(rest) end
+    i = i + 1
   elseif cmd == "exit" then
+    if stack_report then log:write(frame .. " " .. stack_report() .. "\n") end
     log:write(frame .. " exit\n"); log:close()
     manager.machine:exit()
     i = i + 1

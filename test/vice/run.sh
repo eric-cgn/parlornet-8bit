@@ -32,6 +32,9 @@ OUTDIR=$(cd "$OUTDIR" && pwd)
 DISKDIR=$(cd "$(dirname "$DISK")" && pwd)
 rm -f "$XCHG/need" "$XCHG/steps.txt"
 cp "$DISKDIR/parlor.lbl" "$XCHG/labels.txt"
+# STACKWATCH=1: the runner measures how much of the C stack the plan uses
+rm -f "$XCHG/stackwatch"
+[ -n "${STACKWATCH:-}" ] && touch "$XCHG/stackwatch"
 LINE=${LINE:-modem}
 if [ "$LINE" = direct ]; then
 	awk '{ print } /^title/ && !done { print "set cfg_number 0"; done = 1 }' "$PLAN" > "$XCHG/plan.txt"

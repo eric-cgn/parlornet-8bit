@@ -49,6 +49,14 @@ PY
 	done
 	# t_rc comes just before t_id in memory (32 bytes each); the map lists only the variables other files use
 	printf 't_rc %X\n' $(( 0x$(grep -o "_t_id  *[0-9A-F]*" "$ROOT/build/gs/parlor.map" | head -1 | awk '{print $2}') - 32 ))
+	# STACKWATCH=1: the runner measures how much of the C stack the plan uses (mame/stackwatch.lua)
+	rm -f "$XCHG/stackwatch"
+	if [ -n "${STACKWATCH:-}" ]; then
+		touch "$XCHG/stackwatch"
+		for s in __CSTACK_START__:cstack_start __CSTACK_SIZE__:cstack_size sp:sp; do
+			printf '%s %s\n' "${s#*:}" "$(grep -o "^${s%%:*}  *[0-9A-F]*\|[ ]${s%%:*}  *[0-9A-F]*" "$ROOT/build/gs/parlor.map" | head -1 | awk '{print $2}')"
+		done
+	fi
 } > "$XCHG/addr.txt"
 # the modem line's speed, which MAME reads at reset: 9600 baud (at 19200 MAME's IIgs loses incoming packets)
 cat > "$OUTDIR/cfg/apple2gs.cfg" <<'CFG'

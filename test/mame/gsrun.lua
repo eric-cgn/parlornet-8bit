@@ -139,9 +139,31 @@ local function findpn()
   return nil
 end
 local deadline = nil
+local stack_step, stack_report, stack_mark
+do
+  local f = io.open("/xchg/stackwatch", "r")
+  if f and ADDR.cstack_start then
+    f:close()
+    stack_step, stack_report, stack_mark = dofile("/scripts/stackwatch.lua")({
+      start = ADDR.cstack_start, size = ADDR.cstack_size,
+      -- (the stack pointer is in the direct page of bank 0, which is the program's while its code runs)
+      spaddr = function()
+        local cpu = manager.machine.devices[":maincpu"]
+        PNBANK = PNBANK or findpn()
+        if PNBANK and cpu.state["PB"].value == PNBANK and (cpu.state["PC"].value & 0xFFFF) < 0xD000 then
+          return cpu.state["D"].value + ADDR.sp
+        end
+      end,
+      log = function(s) L(frame .. " " .. s) end,
+      base = function() PNBANK = PNBANK or findpn(); return PNBANK and PNBANK * 0x10000 end,
+      skip = function() return false end,
+    })
+  end
+end
 local joy = dofile("/scripts/joy.lua")    -- the Apple joystick (gs.sh gives MAME -gameio joy)
 
-local i, wait, frame = 1, 0, 0
+local i, wait = 1, 0
+frame = 0
 local task = nil                 -- a coroutine-like table {fn=function() return done end}
 local held = {}
 
@@ -220,6 +242,7 @@ end
 
 sub = emu.add_machine_frame_notifier(function()
   frame = frame + 1
+  if stack_step then stack_step() end
   if task then
     if task() then task = nil end
   elseif wait > 0 then
@@ -302,6 +325,8 @@ sub = emu.add_machine_frame_notifier(function()
         manager.machine.natkeyboard:post_coded((rest:gsub("\\r", "\r")))
         local n = 0
         task = function() n = n + 1; return n > 10 and manager.machine.natkeyboard.empty end
+      elseif cmd == "stack" then
+        if stack_mark then stack_mark(rest) end
       elseif cmd == "pos" then local x, y = getpos(); L(frame .. " pos " .. x .. " " .. y)
       elseif cmd == "setport" then
         local tag, name, v = rest:match("^(%S+)%s+(.-)%s+(%d+)$")
@@ -386,7 +411,9 @@ sub = emu.add_machine_frame_notifier(function()
           if rc ~= 0x11 then what = what .. " " .. (space:read_u8(base + ADDR.t_r) * (rc >> 4) + space:read_u8(base + ADDR.t_c)) end
         end
         L(frame .. " where " .. what)
-      elseif cmd == "exit" then L(frame .. " exit"); log:close(); manager.machine:exit()
+      elseif cmd == "exit" then
+        if stack_report then L(frame .. " " .. stack_report()) end
+        L(frame .. " exit"); log:close(); manager.machine:exit()
       else L("unknown step " .. s) end
     end
   end
