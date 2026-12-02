@@ -56,6 +56,8 @@ esac
 # scan reads as its columns 5 to 7 always chosen, so a plan that presses real keys (press, xtype) runs without
 # it, with VICE's joystick in port 2, which nothing moves.
 grep -q '^joy ' "$PLAN" && SER="$SER -controlport2device 37"
+# a joystick in port 1 the same way (joy1 steps), or the 1351 mouse's buttons there (the plan's mouse steps)
+grep -q -E '^(joy1|mto|mpoint|mclick) ' "$PLAN" && SER="$SER -controlport1device 37"
 EMU=x64sc
 [ -n "${C128:-}" ] && EMU=x128
 # VICE's autostart (LOAD"*",8,1 and RUN), or ATTACH=1: the disk in drive 8 only, for a plan that types the

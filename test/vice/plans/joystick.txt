@@ -1,0 +1,95 @@
+# The C64's joystick in port 2 and in port 1 (a joystick is always on, as Return and the cursor keys are): the lobby, the
+# menus, a Reversi board and the dialogs. The stick gives the cursor keys and fire gives Return, so `where` logs the
+# grid the pointer is on and its cell after each push, and the snapshots show what fire did. Port 2 is VICE's
+# simulated joystick (joy) and port 1 its simulated device too (joy1, run.sh gives it for a plan that has the step).
+waittitle 6000
+title 3600
+set cfg_tutor 1
+waittext ParlorNet: connect 600
+type P
+waittext Name: 4800
+type new\r
+waittext want 300
+type jc\r
+waittext password 600
+type Swordfish 1997\r
+waittext again 600
+type Swordfish 1997\r
+settle 3000
+snap jc_lobby
+where
+# port 2 in the lobby: right and left move the pointer from place to place, fire is Return
+joy 8
+where
+snap jc_lobby_right
+joy 4
+where
+joy 4
+where
+snap jc_lobby_left
+# port 1 does the same
+joy1 8
+where
+joy1 4
+where
+joy1 4
+where
+point 200
+# fire on New game opens the list of games, and port 2's down arrow goes down it
+joy 16
+settle 3000
+where
+snap jc_menu_top
+joy 2
+joy 2
+joy 2
+joy 2
+joy 2
+joy 2
+joy 2
+joy 2
+where
+snap jc_menu
+# port 1 in the menu: up one entry and down again, then fire chooses Reversi and asks against whom
+joy1 1
+where
+joy1 2
+where
+joy1 16
+settle 3000
+where
+snap jc_whom
+# fire on the first entry (Play the bot) starts the game
+joy 16
+wait 2400
+settle 3000
+where
+snap jc_board
+# the board: three along and two down from a1 is d3 (the grid 1's cell 19), and fire places a disc
+point 1
+joy1 8
+joy1 8
+joy1 8
+joy1 2
+joy1 2
+where
+snap jc_pointer
+joy 16
+wait 900
+settle 3000
+snap jc_placed
+# Resign is the button 249: fire asks, and the question starts on No
+point 249
+joy1 16
+settle 3000
+where
+snap jc_resign
+joy1 4
+where
+snap jc_resign_yes
+joy1 8
+where
+joy 16
+settle 3000
+snap jc_resign_closed
+exit

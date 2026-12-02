@@ -26,6 +26,15 @@
 --                      ("where 3", "where 1 19", or "where none")
 --   nostick V          V 1: the game port reads as a real one does with no joystick in it, its timers never
 --                      running out; V 0: the joystick again
+--   mrel DX DY         move the AppleMouse II card's mouse by DX and DY counts (about a pixel each; positive is
+--                      right and down), a few counts a frame, and wait until it is done
+--   mto X Y            put the pointer at X and Y (0 to 279, 0 to 191): the mouse is moved until the card's
+--                      position (which the program's last read left in the screen holes) is there. The program
+--                      has to be reading the card, so after a screen has been drawn the plan settles first.
+--   mpoint ID [CELL]   move the mouse until the pointer is on the middle of that cell of the grid with this id (as
+--                      `point` does, but by the mouse: the position is worked out from the table of grids)
+--   mbutton V          the mouse button down (V 1) or up (V 0)
+--   mclick             the button down for 8 frames and up again
 --   poke HEX V ...     write the bytes V (negative ones as their two's complement) from address HEX on; at
 --                      $D000-$DFFF it waits for a frame where the language card's bank 2 (the overlays') is in
 --   watch HEX          from now on, log the frame whenever the byte at HEX changes ("120 mark 3"): a build
@@ -64,6 +73,25 @@ function aim(arg)
   space:write_u8(ADDR.t_r, cell // cols)
   return id
 end
+-- Where the pointer sits when it is on the cell CELL of the grid ID ("ID [CELL]"): pixel x and y, worked out from
+-- the table of grids as the program places it for the arrow keys (the middle of the cell, x in half columns), or
+-- nil when no grid has that id. The table's columns t_x to t_id follow each other in memory.
+function cellpos(arg)
+  local id, cell = arg:match("^(%d+)%s*(%d*)$")
+  id = tonumber(id); cell = tonumber(cell) or 0
+  local space = manager.machine.devices[":maincpu"].spaces["program"]
+  local n = space:read_u8(ADDR.t_n)
+  local found = nil
+  for k = 0, n - 1 do if space:read_u8(ADDR.t_id + k) == id then found = k end end
+  if not found then return nil end
+  local function col(back) return space:read_u8(ADDR.t_id - back + found) end
+  local cols = space:read_u8(ADDR.t_rc + found) >> 4
+  if cols == 0 then cols = 1 end
+  local c, r = cell % cols, cell // cols
+  local hx = col(160) + c * col(96) + (col(96) >> 1)
+  local hy = col(128) + r * col(64) + (col(64) >> 1)
+  return (hx * 7) >> 1, hy
+end
 local steps = {}
 for line in io.lines("/scripts/plan.txt") do
   if line:match("%S") and not line:match("^#") then table.insert(steps, line) end
@@ -101,6 +129,14 @@ kbd_tap = space:install_read_tap(0xC000, 0xC000, "kbd", function(offset, data, m
 end)
 
 local joy = dofile("/scripts/joy.lua")    -- the Apple joystick (run.sh gives MAME -gameio joy)
+-- The mouse card's X and Y ports (run.sh gives MAME -sl4 mouse) hold a count, 0 to 255, that the card's
+-- firmware reads and compares with the last one, so a move is a count raised or lowered. A field is left at
+-- its count when the move is done (letting go would put it back to 0, which the firmware reads as a move).
+local mouse_cnt = {x = 0, y = 0}
+local mouse_left, mouse_to = nil, nil
+local function mouse_field(axis)
+  return field(":sl4:mouse:a2mse_" .. axis, axis == "x" and "Mouse X" or "Mouse Y")
+end
 local stack_step, stack_report, stack_mark
 do
   local f = io.open("/xchg/stackwatch", "r")
@@ -325,6 +361,76 @@ sub = emu.add_machine_frame_notifier(function()
   elseif cmd == "watch" then
     watch_addr = tonumber(rest, 16); watch_v = space:read_u8(watch_addr)
     log:write(frame .. " mark " .. watch_v .. "\n"); i = i + 1
+  elseif cmd == "mrel" then
+    if not mouse_left then
+      local dx, dy = rest:match("^(-?%d+)%s+(-?%d+)$")
+      mouse_left = {tonumber(dx), tonumber(dy)}
+    end
+    local function part(d) return d > 6 and 6 or d < -6 and -6 or d end
+    local sx, sy = part(mouse_left[1]), part(mouse_left[2])
+    mouse_cnt.x = (mouse_cnt.x + sx) % 256
+    mouse_cnt.y = (mouse_cnt.y + sy) % 256
+    mouse_field("x"):set_value(mouse_cnt.x)
+    mouse_field("y"):set_value(mouse_cnt.y)
+    mouse_left = {mouse_left[1] - sx, mouse_left[2] - sy}
+    if mouse_left[1] == 0 and mouse_left[2] == 0 then
+      mouse_left = nil; waiting = 6; i = i + 1
+    end
+  elseif cmd == "mto" then
+    -- the card's position as the last READMOUSE left it in the screen holes of slot 4 (x at $47C and $57C, y at
+    -- $4FC), which is where the program's pointer is: the mouse moves toward it each third frame, and the step
+    -- is done when the position has been there for four checks. The card passes on a little less than the
+    -- counts it is given, so the step is the error and a tenth over, at most 8 counts.
+    if not mouse_to then
+      local x, y = rest:match("^(%d+)%s+(%d+)$")
+      mouse_to = {tonumber(x), tonumber(y), 0, 0, frame}
+    end
+    if frame % 3 == 0 then
+      local mx = space:read_u8(0x47C) | (space:read_u8(0x57C) << 8)
+      local my = space:read_u8(0x4FC)
+      local ex, ey = mouse_to[1] - mx, mouse_to[2] - my
+      if ex == 0 and ey == 0 then
+        mouse_to[3] = mouse_to[3] + 1
+      else
+        mouse_to[3] = 0
+        local function step(e)
+          if e == 0 then return 0 end
+          local n = math.floor(math.abs(e) * 1.1 + 0.5)
+          if n < 1 then n = 1 elseif n > 8 then n = 8 end
+          return e > 0 and n or -n
+        end
+        mouse_cnt.x = (mouse_cnt.x + step(ex)) % 256
+        mouse_cnt.y = (mouse_cnt.y + step(ey)) % 256
+        mouse_field("x"):set_value(mouse_cnt.x)
+        mouse_field("y"):set_value(mouse_cnt.y)
+      end
+      if mouse_to[3] >= 4 then
+        mouse_to = nil; i = i + 1
+      elseif frame - mouse_to[5] > 900 then
+        log:write(frame .. " mto TIMEOUT at " .. mx .. "," .. my .. "\n"); mouse_to = nil; i = i + 1
+      end
+    end
+  elseif cmd == "mpoint" then
+    -- (a screen that is being drawn has no grids yet: it tries again for ten seconds)
+    local x, y = cellpos(rest)
+    if x then
+      aim_tries = 0
+      steps[i] = "mto " .. x .. " " .. y
+    else
+      aim_tries = (aim_tries or 0) + 1
+      if aim_tries > 600 then
+        log:write(frame .. " NO TARGET " .. rest .. "\n"); aim_tries = 0; i = i + 1
+      end
+    end
+  elseif cmd == "mbutton" then
+    local f = field(":sl4:mouse:a2mse_button", "Mouse Button")
+    if rest == "1" then f:set_value(1) else f:clear_value() end
+    waiting = 4; i = i + 1
+  elseif cmd == "mclick" then
+    steps[i] = "mbutton 1"
+    table.insert(steps, i + 1, "wait 8")
+    table.insert(steps, i + 2, "mbutton 0")
+    table.insert(steps, i + 3, "wait 8")
   elseif cmd == "nostick" then
     joy.nostick(space, rest == "1"); i = i + 1
   elseif cmd == "stack" then

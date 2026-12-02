@@ -20,6 +20,14 @@ VICE's binary monitor (127.0.0.1:6502), as test/mame/run.lua does in MAME. Runs 
   point ID [CELL]    make that cell the current one, without a key
   joy BITS [N]       the joystick in port 2 held (bits: 1 up, 2 down, 4 left, 8 right, 16 fire) for N frames
                      (default 10), then let go
+  joy1 BITS [N]      the same for a joystick in port 1 (run.sh then gives port 1 VICE's simulated device)
+  mto X Y            the 1351 mouse's pointer at X (0 to 319) and Y (0 to 199): what the program's interrupt would
+                     have made of the counts, written to its mouse_x, mouse_y, has_mouse and mouse_moved, since
+                     VICE's 1351 in port 1 gave a position that wandered with no host pointer moving (the SID's
+                     pots read about 30 counts different every 20 frames)
+  mpoint ID [CELL]   the same on the middle of that cell of the grid with this id (as `point` does)
+  mclick [R]         the mouse's left button down for a moment and up again (R: the right one), as lines of
+                     the port: fire is the 1351's left button and up its right one (port 1's simulated device)
   press CHORD...     real key presses on VICE's window: each chord is X key names joined by + (Shift_L+a,
                      Shift_R+slash, Caps_Lock), pressed in order, held about 150 ms and let go in reverse
   xtype TEXT         TEXT typed with real key presses, as on a US keyboard: Shift_L for capitals and the
@@ -280,6 +288,44 @@ def xdo(*args):
 xwin = []
 
 
+def mouse_set(x, y):
+    """The 1351's counts as the interrupt would leave them for a pointer at x and y: the program sees a mouse
+    that has moved."""
+    mon.put(ADDR["mouse_x"], [x & 255, x >> 8, y])
+    mon.put(ADDR["has_mouse"], [1])
+    mon.put(ADDR["mouse_moved"], [1])
+    mon.resume()
+    wait(10)
+
+
+def mouse_point(arg):
+    """The pointer on the middle of a cell of the grid with this id, worked out from the table of grids as
+    ui_where and ptr_place do it (half columns times 4, lines)."""
+    parts = arg.split()
+    ident = int(parts[0])
+    cell = int(parts[1]) if len(parts) > 1 else 0
+    for _ in range(60):          # (a screen that is being drawn has no grids yet: ten seconds to try)
+        n = mon.get(ADDR["t_n"], 1)[0]
+        ids = mon.get(ADDR["t_id"], max(n, 1))
+        found = [k for k in range(n) if ids[k] == ident]
+        if found:
+            break
+        mon.resume()
+        wait(10)
+    else:
+        mon.resume()
+        note("NO TARGET " + arg)
+        return
+    k = found[0]
+    col = lambda back: mon.get(ADDR["t_id"] - back + k, 1)[0]
+    cols = (col(32) >> 4) or 1
+    c, r = cell % cols, cell // cols
+    tx = (col(160) + c * col(96) + (col(96) >> 1)) * 4
+    ty = col(128) + r * col(64) + (col(64) >> 1)
+    mon.resume()
+    mouse_set(tx, ty)
+
+
 def press(chord):
     """One chord of X key names (Shift_L+a) pressed on VICE's window, held about 150 ms, let go."""
     if not xwin:
@@ -432,6 +478,26 @@ def run():
             mon.joy(1, 0x1F)
             mon.resume()
             wait(10)
+        elif cmd == "joy1":
+            parts = rest.split()
+            mon.joy(0, 0x1F & ~int(parts[0]))     # (VICE numbers the C64's port 1 as 0)
+            mon.resume()
+            wait(int(parts[1]) if len(parts) > 1 else 10)
+            mon.joy(0, 0x1F)
+            mon.resume()
+            wait(10)
+        elif cmd == "mto":
+            x, y = (int(v) for v in rest.split())
+            mouse_set(x, y)
+        elif cmd == "mpoint":
+            mouse_point(rest)
+        elif cmd == "mclick":
+            mon.joy(0, 0x1F & ~(1 if rest == "R" else 16))
+            mon.resume()
+            wait(12)
+            mon.joy(0, 0x1F)
+            mon.resume()
+            wait(12)
         elif cmd == "press":
             for chord in rest.split():
                 press(chord)
@@ -566,6 +632,9 @@ def run():
 
 
 try:
+    if any(l.split(" ")[0] in ("joy1", "mto", "mpoint", "mclick") for l in steps):
+        mon.joy(0, 0x1F)                # the joystick in port 1 let go
+        mon.resume()
     if any(l.startswith("joy ") for l in steps):
         mon.joy(1, 0x1F)                # the joystick in port 2 let go (VICE's simulated port reads 0 as all on)
         mon.resume()

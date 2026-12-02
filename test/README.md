@@ -21,7 +21,7 @@ A2ROMS=~/roms test/lab/run.sh 16601 build/parlornet.dsk test/lab/plans/backgammo
 
 - `mame/run.lua` is the step runner MAME loads; it reads the plan (wait, waittext, title, type, key,
   arrows, click, point, oa, caps, snap, dumptext, set, hold, need, joy, stick, button, nostick, where,
-  poke, watch, exit) one step per line. The title
+  poke, watch, mrel, mto, mpoint, mbutton, mclick, exit) one step per line. The title
   screen waits for a key, so every plan has a `title` step, which waits for the title screen and presses
   Return (`gsrun.lua` has the same step for the IIgs). `splash.txt` shows the title screen on a color
   monitor, and `splash_mono.txt` on a monochrome monitor, with `hold mono 1 900` keeping the program's
@@ -157,8 +157,20 @@ is on and its cell, so the run's log shows where each push took it. `plans/joyst
 first, then on) and the joystick in the lobby: a push right and left moves the pointer one place, a push held
 for a second and a half repeats, the stick within its middle does nothing, Open-Apple-D changes the display
 with the joystick on and gives no Return, and button 0 is Return. `plans/joystick_game.txt` chooses Reversi
-and the bot with the stick and both buttons, places a disc with the stick and button 0, opens the chat with
-Open-Apple-T, and then, with the port empty, shows that the stick and the Open-Apple key alone do nothing.
+and the bot with the stick and button 0, goes back a menu with button 1, places a disc with the stick and
+button 0, answers the resign question and the sign-out question with the stick and with button 1, opens the chat
+with Open-Apple-T, and then, with the port empty, shows that the stick and the Open-Apple key alone do nothing.
+
+The machine has an AppleMouse II card in slot 4 (`-sl4 mouse`), whose X and Y ports hold a count that its
+firmware compares with the last one. `mrel DX DY` raises or lowers the counts, `mto X Y` moves the mouse until
+the position the program last read from the card (in the screen holes of slot 4) is X and Y, `mpoint ID [CELL]` does
+that for the middle of a cell of a grid, as `point` does for the arrow keys, `mbutton V` holds the button
+and `mclick` presses it for 8 frames. The program reads the card at each pass of its loop, so a plan settles
+after a screen has been drawn before it moves the mouse again. `plans/mouse.txt` moves the mouse over the lobby
+(New game 200, Sign out 203, and a place with no grid), clicks New game, clicks Reversi (the grid 8) and Play
+the bot, moves over the board (the grid 1, cell 19 is d3, 0 is a1, 63 is h8) and clicks d3 and a1, clicks Resign
+and answers the question with a click on No (the dialog's buttons are the grids 0 for Yes and 1 for No), goes to
+the lobby and signs out with a click on Yes. Each move logs `where`.
 
 `plans/keys.txt` shows the Open-Apple key in the console's title row and sentences and in the sign-in
 (MouseText on the enhanced IIe), in the lobby and at the table (the font's glyph), Grid Words' letter points
@@ -316,8 +328,13 @@ GSROMS=~/roms GSHD=~/gs/marinetti.2mg PARLORNET=~/src/parlornet test/lab/gs.sh t
   screen, "0m" in the lobby right after sign-in, none after signing out, and 0m again on the next sign-in and
   on a new connection.
 - The IIgs has the Apple joystick in its game port too, and `gsrun.lua` has the IIe runner's joystick steps.
-  `plans/gs_joystick.txt` turns the joystick on in the settings, moves in the lobby, chooses Reversi and the
-  bot, places a disc, opens the chat with Open-Apple-T, and shows an empty port doing nothing.
+  `plans/gs_joystick.txt` turns the joystick on in the settings, moves in the lobby and the menus (button 1 goes back), chooses Reversi and the
+  bot, places a disc, answers the resign and sign-out questions, opens the chat with Open-Apple-T, and shows an
+  empty port doing nothing.
+- `gsrun.lua` also has `mpoint ID [CELL]`, which moves the ADB mouse until the program's own pointer (the position it
+  reads from the Miscellaneous Tool Set and keeps in the AppleMouse II card's screen holes) is on the middle of
+  that cell of a grid, and `mpos`, which logs that position. `mrel` moves 12 counts at a time, since the mouse
+  reports at most 63 at once. `plans/gs_mouse.txt` does what `plans/mouse.txt` does on the IIe, from the Finder.
 
 ## The C64 program in VICE
 
@@ -348,7 +365,7 @@ test/vice/run.sh build/c64/parlornet.d64 test/vice/plans/reversi.txt test/out/c6
   of the disk, left in the output directory as `disk-after.d64`.
 - `vice/run.py` is the step runner. It speaks VICE's binary monitor: it reads the text screen and the program's
   variables (by the linker's label file, `build/c64/parlor.lbl`), puts keys in the program's key queue as its
-  keyboard scan does, moves the joystick in port 2 through VICE's simulated port, and takes screenshots. Its steps
+  keyboard scan does, moves the joystick in port 2 (`joy`) or port 1 (`joy1`) through VICE's simulated ports, and takes screenshots. Its steps
   are those of `mame/run.lua` (wait, waittext, title, type, key, oa, arrows, click, point, snap, dumptext, hold,
   set, need, exit), plus `waittitle` (until the title screen is up, after the load), `basic` (typing into BASIC
   before the program runs), `joy`, `peek`, `bitmap` (until the bitmap is up, as the lobby is after a sign-in),
@@ -361,7 +378,16 @@ test/vice/run.sh build/c64/parlornet.d64 test/vice/plans/reversi.txt test/out/c6
   the left Shift for capitals and shifted symbols. VICE's symbolic keymap (its default) turns them into the C64's
   keys, and the scan reads them from the keyboard's matrix. VICE's simulated device in port 2 holds port A's lines
   5 to 7 low, which the scan would read as three columns always chosen, so `run.sh` plugs it in only for a plan
-  with `joy` steps.
+  with `joy` steps. A plan with `joy1`, `mto`, `mpoint` or `mclick` steps gets the same device in port 1.
+- The 1351 mouse could not be steered through VICE: with `-controlport1device 3` and the mouse turned on in the
+  settings the program read `has_mouse` as 1, but its x count changed by tens every 20 frames with no host pointer
+  moving, and y stayed 0. So `mto X Y` and `mpoint ID [CELL]` write the counts that the program's interrupt would have made
+  (`mouse_x`, `mouse_y`, `mouse_moved` and `has_mouse`, with the mouse left off in the settings so that the interrupt
+  does not overwrite them), and `mclick [R]` presses the mouse's buttons as lines of port 1's simulated device (fire is
+  the left button, up the right one). Everything after the SID's pot reading is therefore tested, and that reading is not.
+  `plans/joystick.txt` moves with a joystick in each port through the lobby, the menus, a Reversi board and the resign
+  question, and `plans/mouse.txt` does what `plans/mouse.txt` in `lab/` does on the IIe, with the right button going back a menu and
+  answering a question No.
 
 The plans in `vice/plans`:
 - `stay_signed_in.txt` (with a parlor that has sign-in keys, and `lab/keys.py` beside it: `keys.py 16501 kim "Swordfish 1997"`): Stay signed in turned on in the settings (`ks_setting`); kim signs up with the password, which gets this computer's key (`ks_lobby`); the connection is closed from the console and P signs in again with the key, asking nothing (`ks_keyed`). keys.py then forgets kim's keys from a connection of its own, which ends the session (`ks_ended`); the next sign-in tries the key, the parlor refuses it with ERROR NOKEY, and the password is asked for (`ks_nokey`), which signs in and gets a new key (`ks_password`). Signing out forgets the key, so the name is asked for again (`ks_signed_out`).
