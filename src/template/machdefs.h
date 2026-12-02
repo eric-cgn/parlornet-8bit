@@ -5,7 +5,9 @@
 
 /* 1: a serial line, with the console and the dialer (most machines); 0: only a network connection. */
 #define MACHINE_SERIAL 1
-/* Define MACHINE_LOWBSS to put the table's move tokens in a LOWBSS segment of the linker configuration. */
+/* Define MACHINE_LOWBSS to put the table's move tokens in a LOWBSS segment of the linker configuration, and
+   MACHINE_LOW_LINES, MACHINE_LOW_GAMS, MACHINE_LOW_WORDS, MACHINE_LOW_NAMES and MACHINE_LOW_TB for more
+   buffers (core/machine.h says which and how big), if its program's own space runs short. */
 
 #define MACHINE_NAME "this computer"    /* "This game is not on this computer yet." */
 #define MACHINE_LABEL "Computer"       /* the computer, for its sign-in key (KEY NEW) */

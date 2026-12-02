@@ -4,6 +4,7 @@
 
 #define MACHINE_SERIAL 1                /* the user port or a SwiftLink: the console and the dialer */
 #define MACHINE_GRBSS                   /* frame.c's buffers in the text screen while the bitmap shows */
+#define MACHINE_LOW_LINES               /* the line buffers in low memory (parlor.cfg) */
 #define RBUF 1024                       /* the reply buffer (net.h), from $0800 */
 
 /* The Commodore key, which stands for commands as Open-Apple does on the Apple II: OA, wherever a screen

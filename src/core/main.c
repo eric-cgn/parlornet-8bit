@@ -183,9 +183,14 @@ quit:
     }
 }
 
+/* The linker's place and size of LOWBSS, which main clears as the start-up clears BSS. */
+extern char _LOWBSS_RUN__;
+extern char _LOWBSS_SIZE__;
+
 void main(void)
 {
     unsigned char k, go, title = 0;
+    memset(&_LOWBSS_RUN__, 0, (unsigned int)&_LOWBSS_SIZE__);
     sys_init();
     /* The title screen says "Press a key" and stays until one is pressed. A key pressed before it
        showed (one left in the keyboard's latch) does not count. */

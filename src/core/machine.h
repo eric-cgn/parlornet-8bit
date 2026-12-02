@@ -20,6 +20,12 @@
                       dialer; 0: it connects only through its network (the IIgs, through Marinetti).
      MACHINE_LOWBSS   defined: a table's move tokens and chat parts go in the LOWBSS segment (the IIgs, whose
                       program space is full; its low memory has no serial ring).
+     MACHINE_LOW_LINES, MACHINE_LOW_GAMS, MACHINE_LOW_WORDS, MACHINE_LOW_NAMES, MACHINE_LOW_TB
+                      defined: the line buffers q and r_text (256 bytes), the lobby's list of games (580), the
+                      words of a dialog (128), the names at a table (104) and the line being typed (57) go in
+                      the LOWBSS segment, low memory that is always in, when the program's own space is
+                      short. The machine's linker configuration says how much LOWBSS has room for, and main
+                      clears it as the start-up clears BSS.
      MACHINE_GRBSS    defined: the buffers of the command line, the dialogs and the status line go in the
                       GRBSS segment, memory that is theirs only while the graphics screen shows (the C64's
                       text screen).
@@ -47,6 +53,10 @@
      OVL_ADDR         where an overlay is loaded and runs ($D000 in the Apple's language card, $9900 on the
                       C64). */
 #include "machdefs.h"
+
+/* Around a variable that goes in LOWBSS: LOWBSS_BEGIN before it and LOWBSS_END after it. */
+#define LOWBSS_BEGIN _Pragma("bss-name (push, \"LOWBSS\")")
+#define LOWBSS_END _Pragma("bss-name (pop)")
 
 /* ---------------------------------------------------------------------------------------------------
    The link: the serial line, or a network connection behind the same calls. */

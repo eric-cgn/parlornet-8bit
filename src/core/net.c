@@ -29,14 +29,20 @@ char *pg_line[PG_LINES];
 #pragma bss-name (pop)
 unsigned char pg_n;
 
+#ifdef MACHINE_LOW_LINES
+LOWBSS_BEGIN
+#endif
 char r_text[128];
+char q[128];
+#ifdef MACHINE_LOW_LINES
+LOWBSS_END
+#endif
 unsigned char r_n, r_stop, r_more;
 void (*r_each)(void);
 char *r_final;
 unsigned char net_lost;
 unsigned char net_unsure;
 unsigned char net_again;                /* requests sent again after a broken reply (the labs read it) */
-char q[128];
 char *w[MAXW];
 unsigned char wn;
 unsigned char w_sep = 9;                /* what words() cuts at (a TAB; a space for a text of words) */

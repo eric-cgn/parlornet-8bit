@@ -84,6 +84,7 @@ return function(cfg)
     if not (base and spa) then return end
     local sp = rd(spa) | (rd(spa + 1) << 8)
     if sp > cfg.start + 8 and sp <= cfg.start + cfg.size then
+      if tap then tap:remove(); tap = nil end         -- (the fill would trigger it)
       for a = cfg.start, sp - 1 do space:write_u8(base + a, PAT) end
       best, lowest, logged, deepest = 0, nil, nil, nil
       set_tap(base, sp)

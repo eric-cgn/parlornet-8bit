@@ -189,8 +189,9 @@ The user port's driver (`src/c64/serial.s`) receives by CIA 2's NMI: the start b
 
 | Address | What |
 |---|---|
-| $0400-$07FF | the serial line's receive and send rings, the C stack |
-| $0800-$0CFF | the reply buffer and the lines of pages (PARLORNET before them) |
+| $0400-$05FF | the serial line's receive and send rings |
+| $0600-$06FF | the C stack |
+| $0700-$0CFF | the reply buffer, the lines of pages and the line buffers (PARLORNET before them) |
 | $0D00-$961F | the program (PN.MAIN), its variables, then the lobby, the tables and `frame.c` (PN.PARLOR) |
 | $9620-$BFFF | one overlay: the sign-in, a game, New game, the start screen and settings, or the title screen |
 | $C000-$C7FF | the character set, and the same inverted |
@@ -271,14 +272,16 @@ The Apple IIe's (the C64's is under The Commodore 64, above):
 | $0200-$03CE | the Double Hi-Res kit's parameters (`dhr.s`) |
 | $0400-$07FF | the 40-column text screen |
 | $0800-$0DFF | the boot block and sector reader |
-| $0E00-$14FF | the serial ring, the reply buffer, the lines of pages |
-| $1500-$1AFF | a table's moves and chat, or the lobby's lists |
-| $1C00-$1FFF | the C stack |
+| $0E00-$17FF | the serial ring, the reply buffer, the lines of pages, and the lobby's list of games, the line buffers and a dialog's words |
+| $1800-$1DFF | a table's moves and chat, or the lobby's lists |
+| $1E00-$1FFF | the C stack |
 | $2000-$3FFF | Double Hi-Res, its main half |
 | $4000-$BFFF | the program |
 | $D000-$DFFF | the command line, the dialogs and the pages of text (`frame.c`, language card RAM, bank 1) |
 | $D000-$FEFF | one overlay: the title screen, the start screen and settings, the sign-in, New game, or a game (language card RAM, bank 2) |
 | $FF00-$FFFF | the joystick's code (`joy.s`) and the 6502 vectors (the interrupt handler is ours) |
+
+The C stack is 512 bytes on the Apple II and 256 bytes on the C64. The programs use little of it, since the build makes most of the variables of a function static (`-Cl`), which leaves the arguments of calls and a few temporaries for the stack. The labs' stack watch (test/README.md) found at most 35 bytes in use across every plan it ran, which cover all ten games, the lobby with many tables, the tutorial, the help and a rejoin.
 
 The language card has two banks at $D000-$DFFF. The overlays use bank 2, and bank 1 holds `frame.c`, which the program loads once from its own overlay before the first lobby and copies there. Each call into it goes through `bank1_call` (`sys.s`), which cc65 puts in front of every call to a function `frame.h` declares, and which switches bank 1 in for the call and back after.
 
