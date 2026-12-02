@@ -76,7 +76,8 @@ static unsigned char ev_mode;           /* what is asked for (ev_kinds) */
 static unsigned int chat_at, ev_n;
 static const struct game *G;
 static unsigned char clk_seat, have_clk;
-static unsigned long clk_secs;
+static unsigned int turn_min;            /* the clock as the parlor sent it: minutes and seconds (a time per turn is */
+static unsigned char turn_sec;           /* at most 5 days: 7,200 minutes), as 16 bits do the sums */
 static unsigned int clk_at;
 static char gtype[16];
 static unsigned int hover_at = 0xFFFF;
@@ -234,6 +235,7 @@ static void poll_events(void);
 static void body_line(void)
 {
     static unsigned char n;
+    static unsigned int cs;
     static char *l;
     l = r_text;
     if (l[0] == 'S' && l[1] == 9) {
@@ -261,9 +263,12 @@ static void body_line(void)
         g_started = 1;
         have_clk = 1;
         clk_seat = num(w[1]);
-        clk_secs = 0;
-        for (l = w[2]; *l >= '0' && *l <= '9'; ++l)
-            clk_secs = clk_secs * 10 + (*l - '0');
+        turn_min = turn_sec = 0;
+        for (l = w[2]; *l >= '0' && *l <= '9'; ++l) {
+            cs = turn_sec * 10 + (*l - '0');         /* (the seconds so far, times ten, and a digit) */
+            turn_sec = cs % 60;
+            turn_min = turn_min * 10 + cs / 60;
+        }
         clk_at = ticks;
     } else if (n == RP_BOT) {
         for (n = 1; n < wn; ++n)
@@ -277,11 +282,26 @@ static void body_line(void)
         G->line();
 }
 
-/* The seconds left on the clock now. */
-static unsigned long clk_left(void)
+/* The time left on the clock now, in left_min minutes and left_sec seconds. Returns 0 when none is left. */
+static unsigned int left_min;
+static unsigned char left_sec;
+
+static unsigned char clk_left(void)
 {
     unsigned int gone = (ticks - clk_at) / 60;
-    return clk_secs > gone ? clk_secs - gone : 0;
+    unsigned int gm = gone / 60;
+    unsigned char gs = gone % 60;
+    left_sec = turn_sec;
+    if (left_sec < gs) {
+        left_sec += 60;
+        ++gm;
+    }
+    left_sec -= gs;
+    if (turn_min >= gm)
+        left_min = turn_min - gm;
+    else
+        left_min = left_sec = 0;
+    return left_min || left_sec;
 }
 
 /* The status line: the first sentence of the sentence line (docs/design.md), whose turn it is in the
@@ -308,8 +328,6 @@ static void __fastcall__ putn(unsigned int n)
 
 static void show_status(void)
 {
-    unsigned long left;
-    unsigned int m;
     char *p;
     if (st_dirty)                       /* (until the next key: the end of a long message is there) */
         return;
@@ -355,7 +373,7 @@ static void show_status(void)
         put(g_name(g_turn));
         put(".");
     }
-    if (have_clk && !g_over && g_started && (left = clk_left()) != 0) {
+    if (have_clk && !g_over && g_started && clk_left()) {
         if (clk_seat == (unsigned char)g_seat)
             put(" You have ");
         else {
@@ -363,25 +381,22 @@ static void show_status(void)
             put(g_name(clk_seat));
             put(" has ");
         }
-        if (left < 60) {
-            put(left < 10 ? "0:0" : "0:");
-            putn(left);
+        if (!left_min) {
+            put(left_sec < 10 ? "0:0" : "0:");
+            putn(left_sec);
+        } else if (left_min >= 1440) {
+            putn(left_min / 1440);
+            put("d ");
+            putn(left_min / 60 % 24);
+            put("h");
+        } else if (left_min >= 60) {
+            putn(left_min / 60);
+            put("h ");
+            putn(left_min % 60);
+            put("m");
         } else {
-            m = left / 60;
-            if (m >= 1440) {
-                putn(m / 1440);
-                put("d ");
-                putn(m / 60 % 24);
-                put("h");
-            } else if (m >= 60) {
-                putn(m / 60);
-                put("h ");
-                putn(m % 60);
-                put("m");
-            } else {
-                putn(m);
-                put("m");
-            }
+            putn(left_min);
+            put("m");
         }
         put(" left.");
     }
@@ -1109,7 +1124,7 @@ unsigned char table_play(unsigned int id)
 idle:
         if (chat_run && ticks - chat_at > 180)
             chat_step();
-        if (have_clk && !st_dirty && ticks - st_at >= 60 && clk_left() < 61)
+        if (have_clk && !st_dirty && ticks - st_at >= 60 && (!clk_left() || !left_min || (left_min == 1 && !left_sec)))
             show_status();              /* (the last minute, in seconds) */
         /* While waiting for others, ask what happened every 3 seconds; on our own move, every 15. After
            the game, for what is said. */
