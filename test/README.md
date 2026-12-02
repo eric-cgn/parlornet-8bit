@@ -111,8 +111,8 @@ games, Backgammon's two pages of Keys, the question before resigning and the cha
 keys in color.
 
 `plans/bg_anim.txt` takes snapshots three frames apart while Backgammon's checkers glide: two steps of the
-player's (`a01` on, `b01` on), the bot's turn after Done (`c01` on), and a step in monochrome with the home
-board on the left (`d01` on). The orchestrator's `bgsnapX` plays the first legal step and takes the
+player's (`a01` on, `b01` on), the bot's turn after End turn (Open-Apple-E, `c01` on), and a step in monochrome with the home
+board on the left (Open-Apple-H, `d01` on). The table has no key for the display, so the plan sets the mono setting with `hold mono`. The orchestrator's `bgsnapX` plays the first legal step and takes the
 snapshots `X01` to `X30`. `plans/bg_bar.txt` plays until a checker is on the bar (`bgplay`, which hits),
 then until one of the player's is (`bgbarme`, which does not), and each time points at the bar from point
 7 with the up arrow: the pointer sits on the player's checkers on the bar, below the cube, with the home
@@ -162,7 +162,8 @@ Open-Apple-T, and then, with the port empty, shows that the stick and the Open-A
 
 `plans/keys.txt` shows the Open-Apple key in the console's title row and sentences and in the sign-in
 (MouseText on the enhanced IIe), in the lobby and at the table (the font's glyph), Grid Words' letter points
-(Open-Apple-V), and its tiles in color and in monochrome. MAME's apple2e, the older IIe without MouseText,
+(Open-Apple-V), and its tiles in color and in monochrome. The Keys are on the help's first page (`oa_keys`, and
+Right turns to the second, `oa_keys2`). MAME's apple2e, the older IIe without MouseText,
 shows "OA-" on the text screens instead.
 
 `plans/reversi_discs.txt` plays a move of Reversi against the bot and shows the board in color, in monochrome
