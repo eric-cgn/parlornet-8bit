@@ -1,6 +1,7 @@
-# The Apple joystick at a table: Reversi against the bot chosen with the stick and the buttons, a disc
-# placed with the stick and button 0, Open-Apple-T (the chat) with the joystick on, and an empty game port,
-# where the stick and the buttons do nothing.
+# The Apple joystick in the menus, at a table and in dialogs: Reversi against the bot chosen with the stick and
+# the buttons (button 1 goes back a menu, as Esc does), a disc placed with the stick and button 0, the resign
+# question answered with the stick and with button 1, the sign-out question, Open-Apple-T (the chat) with the
+# joystick on, and an empty game port, where the stick and the buttons do nothing.
 wait 120
 caps
 title 1800
@@ -37,7 +38,38 @@ joy 2
 where
 snap jg_menu
 joy 32
+wait 300
+where
+snap jg_menu_back
+point 200
+joy 16
 wait 200
+joy 2
+joy 2
+joy 2
+joy 2
+joy 2
+joy 2
+joy 2
+joy 2
+joy 16
+wait 300
+where
+snap jg_whom
+joy 32
+wait 300
+where
+snap jg_whom_back
+joy 2
+joy 2
+joy 2
+joy 2
+joy 2
+joy 2
+joy 2
+joy 2
+joy 16
+wait 300
 where
 joy 16
 wait 900
@@ -54,6 +86,20 @@ snap jg_pointer
 joy 16
 wait 600
 snap jg_moved
+point 249
+joy 16
+wait 300
+where
+snap jg_resign
+joy 4
+where
+snap jg_resign_yes
+joy 8
+where
+joy 32
+wait 300
+where
+snap jg_resign_closed
 oa T
 wait 300
 snap jg_chat
@@ -73,7 +119,17 @@ where
 snap jg_nostick
 nostick 0
 wait 30
-joy 8
+key esc
+wait 300
+point 203
+joy 16
+wait 300
 where
-snap jg_back
+snap jg_out
+joy 4
+where
+snap jg_out_yes
+joy 16
+waittext Signed out 900
+snap jg_signed_out
 exit

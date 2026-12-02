@@ -1,6 +1,7 @@
 # Backgammon's checkers gliding (run.sh): a step of ours (snapshots a01 to a30, three frames apart), a second
-# one (b01 to b30), then Done (D) and the bot's steps (c01 to c80); then the same in monochrome with the home
-# board on the left (d01 to d30).
+# one (b01 to b30), then End turn (Open-Apple-E) and the bot's steps (c01 to c80); then the same in monochrome with
+# the home board on the left (d01 to d30). Open-Apple-H moves the home board, and the plan sets the display with
+# `hold mono`, since the table has no key for it (the lobby's Display button is the player's way).
 wait 120
 caps
 title 1800
@@ -26,7 +27,7 @@ snap anim_start
 need bgsnapa vic Swordfish 1997
 need bgsnapb vic Swordfish 1997
 wait 60
-type d
+oa E
 wait 3
 snap c01
 wait 3
@@ -188,18 +189,18 @@ snap c79
 wait 3
 snap c80
 wait 600
-type h
-wait 600
-oa D
+hold mono 1 30
+wait 40
+oa H
 wait 600
 set :a2video:a2_video_config Monitor type 5
 wait 30
 need bgsnapd vic Swordfish 1997
 wait 300
 snap anim_mono
-oa D
-wait 600
+hold mono 0 30
+wait 40
 set :a2video:a2_video_config Monitor type 0
-type h
+oa H
 wait 600
 exit

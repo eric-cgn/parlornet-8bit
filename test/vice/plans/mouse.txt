@@ -1,0 +1,107 @@
+# The C64's 1351 mouse in port 1, from the lobby to two dialogs. VICE's 1351 gave counts that wandered with no host
+# pointer moving, so the plan writes the counts that the interrupt would have made (mto puts the pointer at a place,
+# mpoint on the middle of a cell of a grid) and presses the mouse's buttons as the lines of port 1 (mclick: left is
+# fire, R the right button, which is up). `where` logs the grid the pointer is on and its cell, so each move shows
+# what the program took the pointer for, and the snapshots show what each click did. The mouse is not turned on in
+# the settings, as the program leaves the counts alone then and the plan can set them.
+waittitle 6000
+title 3600
+set cfg_tutor 1
+waittext ParlorNet: connect 600
+type P
+waittext Name: 4800
+type new\r
+waittext want 300
+type mc\r
+waittext password 600
+type Swordfish 1997\r
+waittext again 600
+type Swordfish 1997\r
+settle 3000
+snap mc_lobby
+# the lobby: New game is the grid 200 and Sign out 203, and the empty part of the screen has no grid
+mpoint 200
+where
+snap mc_lobby_new
+mpoint 203
+where
+mto 160 150
+where
+snap mc_lobby_empty
+# a click on New game opens the list of games, and the right button goes back to the lobby, as Esc does
+mpoint 200
+mclick
+settle 3000
+snap mc_menu
+mpoint 8
+where
+snap mc_menu_reversi
+mclick R
+settle 3000
+snap mc_menu_back
+# the list again: Reversi is the ninth entry (the grid 8), and a click on it asks against whom
+mpoint 200
+mclick
+settle 3000
+mpoint 8
+mclick
+settle 3000
+snap mc_whom
+mpoint 0
+where
+snap mc_whom_bot
+mclick
+wait 2400
+settle 3000
+snap mc_board
+# the board is the grid 1, its squares counted row by row: d3 is the cell 19, a1 the cell 0 and h8 the cell 63
+mpoint 1 19
+where
+snap mc_board_d3
+mpoint 1 0
+where
+mpoint 1 63
+where
+snap mc_board_h8
+# a click on d3 places a disc
+mpoint 1 19
+mclick
+wait 900
+settle 3000
+snap mc_board_placed
+# Resign is the button 249: a click asks first, and the question starts on No
+mpoint 249
+where
+mclick
+settle 3000
+snap mc_resign
+mpoint 0
+where
+snap mc_resign_yes
+mpoint 1
+where
+mclick
+settle 3000
+snap mc_resign_no
+# the right button answers a question No
+mpoint 249
+mclick
+settle 3000
+mclick R
+settle 3000
+snap mc_resign_right
+# Lobby is the button 250 (the game goes on), and in the lobby a click on Sign out asks first
+mpoint 250
+mclick
+settle 3000
+snap mc_lobby2
+mpoint 203
+mclick
+settle 3000
+snap mc_out_dialog
+mpoint 0
+where
+mclick
+waittext Signed out 2400
+snap mc_out
+exit

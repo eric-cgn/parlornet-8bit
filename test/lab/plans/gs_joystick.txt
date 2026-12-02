@@ -1,7 +1,8 @@
 # The joystick on the IIgs (test/lab/gs.sh): from the Finder, the parlor set to the lab's and the joystick
-# turned on (J), sign up, the stick in the lobby, Reversi against the bot chosen with the stick and the
-# buttons, a disc placed with the stick and button 0, Open-Apple-T with the joystick on, and an empty game
-# port, where the stick and the buttons do nothing.
+# turned on (J), sign up, the stick in the lobby and the menus (button 1 goes back a menu, as Esc does), Reversi
+# against the bot chosen with the stick and the buttons, a disc placed with the stick and button 0, the resign
+# question answered with the stick and with button 1, Open-Apple-T with the joystick on, an empty game port,
+# where the stick and the buttons do nothing, and the sign-out question.
 wait 2400
 dclick 568 66
 wait 300
@@ -37,8 +38,10 @@ snap gsj_lobby
 where
 joy 8
 where
+snap gsj_lobby_right
 joy 4
 where
+point 200
 joy 16
 wait 300
 where
@@ -55,8 +58,39 @@ snap gsj_menu
 joy 32
 wait 300
 where
+snap gsj_menu_back
+point 200
 joy 16
-wait 1200
+wait 300
+joy 2
+joy 2
+joy 2
+joy 2
+joy 2
+joy 2
+joy 2
+joy 2
+joy 16
+wait 300
+where
+snap gsj_whom
+joy 32
+wait 300
+where
+snap gsj_whom_back
+joy 2
+joy 2
+joy 2
+joy 2
+joy 2
+joy 2
+joy 2
+joy 2
+joy 16
+wait 300
+where
+joy 16
+wait 1800
 where
 snap gsj_board
 point 1
@@ -70,12 +104,27 @@ snap gsj_pointer
 joy 16
 wait 900
 snap gsj_moved
+point 249
+joy 16
+wait 300
+where
+snap gsj_resign
+joy 4
+where
+snap gsj_resign_yes
+joy 8
+where
+joy 32
+wait 300
+where
+snap gsj_resign_closed
 oa t
 wait 300
 snap gsj_chat
 key esc
 wait 300
 where
+snap gsj_board2
 nostick 1
 joy 8
 joy 8
@@ -86,7 +135,17 @@ where
 snap gsj_nostick
 nostick 0
 wait 30
-joy 8
+key esc
+wait 300
+point 203
+joy 16
+wait 300
 where
-snap gsj_back
+snap gsj_out
+joy 4
+where
+snap gsj_out_yes
+joy 16
+waittext Signed out 1800
+snap gsj_signed_out
 exit

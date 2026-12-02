@@ -3,8 +3,10 @@
 --   wait N               N frames
 --   snap NAME            /out/NAME.png (MAME's native 704x231 frame; GS pixel (x,y) is at (x+32, y+16))
 --   mto X Y              move the pointer to GS screen coordinates (0..639, 0..199), closed loop
---   mrel DX DY           move by raw ADB counts (about 0.6 pixel each)
+--   mrel DX DY           move by raw ADB counts (about 0.6 pixel each on the desktop), 12 at a time
 --   mhome                pin the pointer to the top-left corner
+--   mpoint ID [CELL]     move the mouse until the pointer is on the middle of that cell of the grid with this id
+--                        (as `point` does, but by the mouse: the position is worked out from the table of grids)
 --   mdown / mup          mouse button
 --   mclick [X Y]         (move there and) click the mouse
 --   dclick [X Y]         (move there and) double-click
@@ -167,12 +169,14 @@ frame = 0
 local task = nil                 -- a coroutine-like table {fn=function() return done end}
 local held = {}
 
-local function start_move(tx, ty, timeout)
+-- (posfn gives the pointer's place when it is not the desktop's: the program keeps its own, which it reads
+-- from the Miscellaneous Tool Set and puts in the AppleMouse II card's screen holes, as the card's firmware does)
+local function start_move(tx, ty, timeout, posfn)
   local settle, t0, phase = 0, frame, 0
   return function()
     phase = phase + 1
     if phase % 2 == 1 then return false end -- move every second frame, let the ADB poll catch up
-    local x, y = getpos()
+    local x, y = (posfn or getpos)()
     local ex, ey = tx - x, ty - y
     if ex == 0 and ey == 0 then
       settle = settle + 1
@@ -189,6 +193,41 @@ local function start_move(tx, ty, timeout)
     end
     MX = MX + step(ex); MY = MY + step(ey)
     if frame - t0 > (timeout or 900) then L(frame .. " mto TIMEOUT at " .. x .. "," .. y); return true end
+    return false
+  end
+end
+
+-- The mouse's way to a cell of a grid ("ID [CELL]"): where the program puts its pointer for that cell (the middle of it, x in
+-- half columns times 3.5, y in lines, worked out from the table of grids, whose columns t_x to t_id follow each
+-- other in memory), then start_move there, by the position the program has for the mouse. A screen that is being drawn has no grids yet, so it tries again each
+-- frame for ten seconds before it says there is no target.
+local function mouse_cell(arg)
+  local tries, inner = 0, nil
+  return function()
+    if inner then return inner() end
+    PNBANK = PNBANK or findpn()
+    local base = (PNBANK or 0) * 0x10000
+    local id, cell = arg:match("^(%d+)%s*(%d*)$")
+    id = tonumber(id); cell = tonumber(cell) or 0
+    local n = space:read_u8(base + ADDR.t_n)
+    local found = nil
+    for k = 0, n - 1 do if space:read_u8(base + ADDR.t_id + k) == id then found = k end end
+    if found then
+      local function col(back) return space:read_u8(base + ADDR.t_id - back + found) end
+      local cols = space:read_u8(base + ADDR.t_rc + found) >> 4
+      if cols == 0 then cols = 1 end
+      local c, r = cell % cols, cell // cols
+      local hx = col(160) + c * col(96) + (col(96) >> 1)
+      local hy = col(128) + r * col(64) + (col(64) >> 1)
+      L(frame .. " mpoint " .. arg .. " at " .. ((hx * 7) >> 1) .. " " .. hy)
+      inner = start_move((hx * 7) >> 1, hy, nil, function()
+        local b = (PNBANK or 0) * 0x10000
+        return space:read_u8(b + 0x47C) | (space:read_u8(b + 0x57C) << 8), space:read_u8(b + 0x4FC)
+      end)
+      return inner()
+    end
+    tries = tries + 1
+    if tries > 600 then L(frame .. " NO TARGET " .. arg); return true end
     return false
   end
 end
@@ -258,7 +297,16 @@ sub = emu.add_machine_frame_notifier(function()
       elseif cmd == "snap" then
         manager.machine.screens[":screen"]:snapshot("/out/" .. rest .. ".png"); L(frame .. " snap " .. rest)
       elseif cmd == "mto" then task = start_move(a, b)
-      elseif cmd == "mrel" then MX = MX + a; MY = MY + b; wait = 6
+      elseif cmd == "mpoint" then task = mouse_cell(rest)
+      elseif cmd == "mrel" then
+        -- (the mouse reports at most 63 counts at a time, so a long move goes in steps of 12)
+        local ra, rb = a, b
+        task = function()
+          local sa, sb = math.max(-12, math.min(12, ra)), math.max(-12, math.min(12, rb))
+          MX = MX + sa; MY = MY + sb; ra = ra - sa; rb = rb - sb
+          if ra == 0 and rb == 0 then wait = 6; return true end
+          return false
+        end
       elseif cmd == "mhome" then
         local n = 0
         task = function() n = n + 1; MX = MX - 8; MY = MY - 8; return n >= 160 end
@@ -328,6 +376,10 @@ sub = emu.add_machine_frame_notifier(function()
       elseif cmd == "stack" then
         if stack_mark then stack_mark(rest) end
       elseif cmd == "pos" then local x, y = getpos(); L(frame .. " pos " .. x .. " " .. y)
+      elseif cmd == "mpos" then
+        PNBANK = PNBANK or findpn()
+        local b = (PNBANK or 0) * 0x10000
+        L(frame .. " mpos " .. (space:read_u8(b + 0x47C) | (space:read_u8(b + 0x57C) << 8)) .. " " .. space:read_u8(b + 0x4FC))
       elseif cmd == "setport" then
         local tag, name, v = rest:match("^(%S+)%s+(.-)%s+(%d+)$")
         local f = field(tag, name)

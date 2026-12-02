@@ -1,3 +1,6 @@
+# Dials the lab's WiFi-modem stand-in from the console (run.sh, port 16600), signs up, plays two moves of Reversi
+# against the bot and shows the board in monochrome (the table has no key for the display, so the plan sets the
+# program's mono setting with `hold mono` and opens and closes the help to draw the table again).
 wait 120
 caps
 title 1800
@@ -5,7 +8,7 @@ waittext ParlorNet: connect 1200
 hold cfg_tutor 1 30
 snap start
 type C
-waittext Console 300
+waittext native port 300
 type ATDT parlornet.org:6501\r
 waittext CONNECT 600
 snap console
@@ -41,14 +44,22 @@ arrows LLD
 key ret
 wait 600
 snap reversi_after2
-oa D
-wait 500
+hold mono 1 30
+wait 40
+type ?
+settle
+key esc
+settle
 set :a2video:a2_video_config Monitor type 5
 wait 30
 snap reversi_mono
-oa D
-wait 500
+hold mono 0 30
+wait 40
 set :a2video:a2_video_config Monitor type 0
+type ?
+settle
+key esc
+settle
 key esc
 wait 400
 snap lobby2

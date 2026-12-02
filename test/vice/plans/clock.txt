@@ -33,8 +33,11 @@ wait 1800
 snap ck_table30
 key esc
 wait 600
-# sign out: the sign-in screen has no clock, and the next sign-in starts from 0m
+# sign out (the lobby asks first, and the question starts on No): the sign-in screen has no clock, and the next
+# sign-in starts from 0m
 click 203
+wait 300
+type y
 waittext Signed out 2400
 wait 300
 dumptext ck_out
@@ -43,7 +46,12 @@ waittext assword 600
 type Swordfish 1997\r
 wait 900
 snap ck_lobby2
-# close the connection, then dial again: the time starts again
+# sign out again and close the connection from the name prompt, then dial again: the time starts again
+oa Q
+wait 300
+type y
+waittext Signed out 2400
+wait 300
 oa Q
 waittext ParlorNet: connect 1200
 wait 120
