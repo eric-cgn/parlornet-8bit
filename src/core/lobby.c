@@ -25,7 +25,13 @@ struct inv {
 
 #define MAXTAB 24
 #define MAXI 6
+#ifdef MACHINE_LOW_GAMS
+LOWBSS_BEGIN
+#endif
 struct gam gams[MAXG];
+#ifdef MACHINE_LOW_GAMS
+LOWBSS_END
+#endif
 unsigned char ngam;
 #pragma bss-name (push, "LOWBSS")
 char gnames[160];                       /* (in low memory with the reply buffer) */

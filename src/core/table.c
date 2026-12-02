@@ -15,7 +15,13 @@
 unsigned int g_table;
 signed char g_seat;
 unsigned char g_seats;
+#ifdef MACHINE_LOW_NAMES
+LOWBSS_BEGIN
+#endif
 char g_names[8][13];
+#ifdef MACHINE_LOW_NAMES
+LOWBSS_END
+#endif
 signed char g_turn;
 unsigned char g_over, g_full, g_started, g_myturn;
 char g_status[42];
@@ -34,7 +40,13 @@ static char part[42];
 #pragma bss-name (pop)
 #endif
 char g_chkinfo[42];
+#ifdef MACHINE_LOW_WORDS
+LOWBSS_BEGIN
+#endif
 char dlg_words[128];
+#ifdef MACHINE_LOW_WORDS
+LOWBSS_END
+#endif
 char g_last[48];
 
 char *__fastcall__ g_who(unsigned char seat)
@@ -806,7 +818,13 @@ static void phrase_line(void)
 
 /* A line being typed or made, one at a time: the chat line (chat), a command for g_cmd and the note that a
    key means nothing (keys). */
+#ifdef MACHINE_LOW_TB
+LOWBSS_BEGIN
+#endif
 static char tb[57];
+#ifdef MACHINE_LOW_TB
+LOWBSS_END
+#endif
 
 /* OA-T or Chat: what has been said at the table, the newest at the bottom, and a line to say more. In
    set-phrase mode the phrases are on top, and a number says one. A line that starts with a slash is a
