@@ -145,7 +145,8 @@ static unsigned char tag_line(void)
     return 1;
 }
 
-/* A line of LIST: a table of yours, or one open to join. Tables past the lobby's room are let go. LOBBY's
+/* A line of LIST (the columns the lobby asks for: the table's number, its game, the seats filled, its status and
+   its players): a table of yours, or one open to join. Tables past the lobby's room are let go. LOBBY's
    memory is a table's too and is not zeroed, so the strings copied into it are ended here. */
 static void tab_line(void)
 {
@@ -154,16 +155,16 @@ static void tab_line(void)
     if (!r_n)
         ntab = 0;
     words(r_text);
-    if (tag_line() || wn < 7 || ntab == MAXTAB || !is_rp(w[0], RP_TABLE))
+    if (tag_line() || wn < 6 || ntab == MAXTAB || !is_rp(w[0], RP_TABLE))
         return;
     t = tabs + ntab;
     t->id = num(w[1]);
     strncpy(t->type, w[2], 15);
     t->type[15] = 0;
-    t->open = is(w[5], "open");
-    p = strchr(w[4], '/');
-    t->full = p != 0 && num(w[4]) >= num(p + 1);
-    t->mine = names_have_me(w[6], t->who);
+    t->open = is(w[4], "open");
+    p = strchr(w[3], '/');
+    t->full = p != 0 && num(w[3]) >= num(p + 1);
+    t->mine = names_have_me(w[5], t->who);
     if (t->mine || (t->open && !t->full))
         ++ntab;
 }
@@ -196,6 +197,8 @@ static unsigned char ask(unsigned char rq, unsigned int *tag, unsigned char bit)
         q_add("tag=");
         q_cat(utoa10(*tag));
     }
+    if (rq == RQ_LIST)
+        q_add("fields=id,game,fill,status,names");
     r_each = rq == RQ_LIST ? tab_line : inv_line;
     new_tag = *tag;
     if (net_req() != R_OK) {
