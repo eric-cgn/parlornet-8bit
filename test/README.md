@@ -433,7 +433,7 @@ test/vice/run.sh build/c64/parlornet.d64 test/vice/plans/signup_agree.txt test/o
 ```
 
 - `plans/signup_agree.txt` (in `lab/plans` for the Apple IIe and in `vice/plans` for the C64) signs a new player up and takes the question through `show`, which shows the terms a screen at a time, Esc at More, which skips the rest, Esc at the question, which answers no and makes no account, and `yes`, which makes it.
-- `plans/chat_preset.txt` plays at a Reversi table in a parlor with `preset.conf`: a line that is not a phrase is refused with a note over two rows, a number says a phrase, and `/phrases`, `/say 5` and `/report` run from the chat view. The Apple IIe's plan also shows the phrase list on the chat view, which the C64's program leaves out for lack of room.
+- `plans/chat_preset.txt` plays at a Reversi table in a parlor with `preset.conf`: a line that is not a phrase is refused with a note over two rows, a number says a phrase, and `/phrases`, `/say 5` and `/report` run from the chat view. Both plans show the phrase list on the chat view (`cp_chat`).
 - `plans/chat_off.txt` does the same with `off.conf`: the table has no Chat button.
 
 The MAME plans need the ROM sets, as the others do. `vice/parlor.sh` and `vice/run.sh` take `LABNAME` and `LABNET` to run a second lab beside the first.
