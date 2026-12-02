@@ -7,3 +7,49 @@
 # ? opens the help (lw_help) and Esc closes it, a second table of walt's shows (lw_second), New game opens its list
 # of games (lw_newgame), and Sign out asks first (lw_dialog) and brings back the name prompt (lw_out).
 # test/lab/linebytes.py reads what the line carried.
+wait 120
+caps
+title 1800
+waittext ParlorNet: connect 1200
+hold cfg_tutor 1 30
+type P
+waittext Name: 900
+type new\r
+waittext want 300
+type wanda\r
+waittext password 600
+type Swordfish 1997\r
+waittext again 600
+type Swordfish 1997\r
+wait 1200
+snap lw_empty
+need tbl walt Swordfish 1997
+wait 300
+snap lw_new
+point 2
+wait 30
+where
+wait 4200
+where
+snap lw_quiet
+type ?
+wait 900
+snap lw_help
+key esc
+wait 900
+need tbl walt Swordfish 1997
+wait 300
+snap lw_second
+click 200
+wait 120
+snap lw_newgame
+key esc
+wait 300
+click 203
+wait 300
+snap lw_dialog
+wait 60
+type y
+wait 900
+snap lw_out
+exit
