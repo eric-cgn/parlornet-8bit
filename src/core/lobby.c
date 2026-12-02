@@ -189,19 +189,35 @@ static void inv_line(void)
 
 /* One list, LIST or INVITATIONS. When the list in memory is the one the parlor has a tag for, the request
    carries it, and the parlor answers OK = if nothing has changed: no lines come, and the list stays as it is.
-   Returns 1 when a new list has come. */
+   The request asks for as many rows as the lobby can show, and a list longer than that ends with MORE, which
+   the lobby does not ask for. A parlor that allows fewer rows than that refuses the request (ERROR SYNTAX),
+   and then the lobby asks for the parlor's own number of rows. Returns 1 when a new list has come. */
+#define ROWS 17                         /* the rows of tables that one screenful of the lobby shows, about */
+static unsigned char norows;            /* the parlor refused ROWS */
+
 static unsigned char ask(unsigned char rq, unsigned int *tag, unsigned char bit)
 {
+    unsigned char k;
+again:
     q_req(rq);
     if (held & bit) {
         q_add("tag=");
         q_cat(utoa10(*tag));
     }
+    if (!norows) {
+        q_add("rows=");
+        q_cat(utoa10(rq == RQ_LIST ? ROWS : MAXI));
+    }
     if (rq == RQ_LIST)
         q_add("fields=id,game,fill,status,names");
     r_each = rq == RQ_LIST ? tab_line : inv_line;
     new_tag = *tag;
-    if (net_req() != R_OK) {
+    k = net_req();
+    if (k == R_ERR && !norows) {
+        norows = 1;
+        goto again;
+    }
+    if (k != R_OK) {
         held &= ~bit;
         return 0;
     }
@@ -384,6 +400,7 @@ unsigned char lobby(void)
     load_gam();
     first = 0;
     held = 0;
+    norows = 0;
 redo:
     redraw = 1;
 refresh:
