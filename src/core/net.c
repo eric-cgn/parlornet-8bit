@@ -255,8 +255,10 @@ again:
     gap = 4 * 60;                       /* 30 seconds for the parlor; 4 without a byte once it answers */
 #endif
     k = read_pages(30);
-    if (net_stopped && k != R_NONE)
-        read_pages(30);                 /* (STOP's own OK comes after the wait's reply) */
+    if (net_stopped && k != R_NONE) {   /* (STOP's own OK comes after the wait's reply, and is no wait) */
+        net_wait = 0;
+        read_pages(30);
+    }
 #if MACHINE_SERIAL
     if (k != R_NONE || !got || sr_final == 'N')
         goto done;
