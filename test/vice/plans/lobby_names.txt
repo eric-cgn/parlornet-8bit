@@ -1,7 +1,7 @@
 # The lobby with more tables than fit on one screen, of every game, and its names after a table, on the C64
 # (as lobby_names.txt does on the IIe). need many makes the player first: 4 tables of their own, 2 invitations and 18
-# tables waiting for a player. ln_lobby shows the first screenful and More, ln_more the rest and Back to the
-# start, ln_back the first again. Then the player's Backgammon table is opened (its overlay loaded from the
+# tables waiting for a player. ln_lobby shows the first screenful and More, ln_more the next and More, ln_last
+# the tutorial and Back to the start, ln_back the first again. Then the player's Backgammon table is opened (its overlay loaded from the
 # disk) and left: ln_after_table must show the same names as ln_lobby, and ln_newgame the games' names in the
 # list of New game. Each name is a game's (Backgammon, Cannon Fire, ...), never stray characters.
 waittitle 6000
@@ -22,6 +22,10 @@ click 205
 wait 300
 settle
 snap ln_more
+click 205
+wait 300
+settle
+snap ln_last
 click 205
 wait 300
 settle
