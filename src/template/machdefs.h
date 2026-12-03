@@ -38,7 +38,7 @@
 /* Where overlays are loaded and run (template.cfg's OVL area). */
 #define OVL_ADDR 0x9000
 
-/* The table screen's frame, in lines of the graphics screen (192 lines here, as on the Apple II). */
+/* The table screen's frame, in lines of the graphics screen (192 lines here, as on the Apple IIe). */
 #define GAME_TOP 9
 #define MSG_Y 167
 #define STATUS_Y 176

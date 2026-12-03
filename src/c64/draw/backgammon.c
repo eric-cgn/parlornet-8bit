@@ -6,7 +6,7 @@
    else +, in its place's color. Each step
    glides its checker from where it was to where it goes: a sprite moves over the board. The dice and the
    cube are in the row across the middle, the trays on the right hold the counts borne off, and the names
-   and buttons are beside the board. The columns are the Apple II's (mx, col_of): the board is 29 cells
+   and buttons are beside the board. The columns are the Apple IIe's (mx, col_of): the board is 29 cells
    wide, mirrored when the player's home is on the left. In monochrome the board is light gray, the lanes
    dark and middle gray and the bar's and the trays' places middle gray, so that white and black checkers
    both stand out on every place and their counts read. */

@@ -9,7 +9,7 @@
    bar) is the machine's interrupt work. Memory: the core's code and data are linked by the machine's linker
    configuration (see Overlays and memory), and it needs about 32K for itself and 10K for the largest overlay.
 
-   Notes on each group say what the Apple II (IIe and IIgs) and the C64 do. */
+   Notes on each group say what the Apple IIe and IIgs and the C64 do. */
 #ifndef MACHINE_H
 #define MACHINE_H
 
@@ -32,7 +32,7 @@
      MACHINE_PHRASES  defined: the Chat screen lists the parlor's set phrases when chat is limited to them
                       (a machine with no room in its program for the code leaves it out; /phrases works anyway).
    Names and key legends
-     MACHINE_NAME     "the Apple II", "the C64": in "This game is not on ... yet."
+     MACHINE_NAME     "the Apple IIe", "the Apple IIgs", "the C64": in "This game is not on ... yet."
      OA, CA           the font's characters for the command key ("\x7F") and a second one ("\x80"). Every
                       screen that names the command key shows OA, the key's symbol, and the letter after it.
      K1, K3, K6       in a key legend on the graphics screen, the next 1, 3 or 6 characters are a key, drawn
@@ -42,8 +42,8 @@
      and K_BACK 28 for the second button of a joystick or a mouse, which cancels as Esc does but never
      leaves a table.
      KEY_RET, KEY_ESC  the Return and Esc keys' names in a sentence on the graphics screen, with their key
-                      marks: "Return" and "Esc" on the Apple II, "RETURN" and "RUN/STOP" on the C64.
-     COL_PX           a text column's width in pixels (7 on the Apple II, 8 on the C64), for ui_box.
+                      marks: "Return" and "Esc" on the Apple IIe, "RETURN" and "RUN/STOP" on the C64.
+     COL_PX           a text column's width in pixels (7 on the Apple IIe, 8 on the C64), for ui_box.
    The table screen's frame, in lines of the graphics screen
      GAME_TOP         the game's area starts here, below the title row.
      MSG_Y            the message line (the bot's greeting, chat, a game's messages).
@@ -63,7 +63,7 @@
 
 /* The next byte from the line, or -1 when none has come. Called in tight loops (the reply reader, the
    console), so it only looks at a ring the machine fills by interrupt: the Super Serial Card's 6551 on the
-   Apple II (or polled when its interrupt is off), CIA 2's NMI on the C64's user port, the SwiftLink's 6551. */
+   Apple IIe (or polled when its interrupt is off), CIA 2's NMI on the C64's user port, the SwiftLink's 6551. */
 int ser_get(void);
 /* Send a byte. May wait while the machine's send buffer is full; returns as soon as the byte is queued. */
 void __fastcall__ ser_put(unsigned char c);
@@ -101,7 +101,7 @@ void eth_close(void);
    Input */
 
 /* A key, or 0 when none is waiting: ASCII, with the K_ codes above for the arrows, Return, Esc, Tab and
-   Delete. The C64 reads its keyboard 60 times a second into a queue; the Apple II reads its keyboard latch. */
+   Delete. The C64 reads its keyboard 60 times a second into a queue; the Apple IIe reads its keyboard latch. */
 unsigned char kbd_get(void);
 /* For the last key from kbd_get: bit 0 set when the command key (Open-Apple, the Commodore key) was held,
    bit 1 for a second one (Closed-Apple). */
@@ -132,7 +132,7 @@ extern unsigned char txt_mt;
    columns (0 to 39) and lines (0 to 191 or 199); a pixel position (ui_box) is in the machine's pixels.
    Text is in the program's 7 or 8 by 8 font. src/common/ui_targets.c has the variables, the targets and
    ui_wait_key for every machine, and src/common/ui_hgr.c ui_text, ui_textn, ui_box and ui_button_draw for a
-   machine with the Apple's Hi-Res primitives (the Apple II and the C64); the machine writes the rest. */
+   machine with the Apple's Hi-Res primitives (the Apple IIe and the C64); the machine writes the rest. */
 
 /* Fills: a color on a color screen; F_GREY, F_LIGHT, F_DARK and F_HATCH are grays or dithers, which
    monochrome uses. */
@@ -156,7 +156,7 @@ void ui_msg(const char *s);            /* the message line (MSG_Y) */
 
 /* Targets: what the pointer can rest on and click. Every target is a grid, and a button is a grid of one cell.
    A grid has its left edge in half columns (a half column is half a character's width: 3.5 pixels on the
-   Apple II, 4 on the C64) and its top edge in lines, the width and height of one cell in the same units, its
+   Apple IIe, 4 on the C64) and its top edge in lines, the width and height of one cell in the same units, its
    columns and rows (up to 15 each), and an id the screen chose (a button's own, or one for a board). The table
    holds MAXE of them. A grid with no columns is out of use. A click or a pointer on a grid says which cell: the
    column in t_c and the row in t_r, and the pointer's grid is entry t_cur of the table. The arrows (and a
@@ -187,7 +187,7 @@ extern unsigned char ui_tie;
 void __fastcall__ ui_point(unsigned char i);    /* move the pointer to the first cell of entry i */
 void ui_point_cell(unsigned char i, unsigned char c, unsigned char r);   /* ... or to a cell of it */
 
-/* The pointer: a drawn arrow on the Apple II, a sprite on the C64. Hide it before drawing under it, show it
+/* The pointer: a drawn arrow on the Apple IIe, a sprite on the C64. Hide it before drawing under it, show it
    after (on the C64 these do little, since a sprite is not in the bitmap). */
 void ui_hide(void);
 void ui_show(void);
@@ -241,12 +241,12 @@ void ui_wait_key(void);                 /* until a key */
    already); 0 when it is not on the disk (a game not made for this machine). It may show a progress bar while
    it loads ("Loading Reversi..." and a bar on the C64's bottom row, from its IRQ), asks for the disk if it is
    not in the drive, and keeps the serial line's bytes safe meanwhile (the C64 holds the line with RTS while
-   the KERNAL reads). The Apple II reads the self-booting disk's sectors itself or PARLOR.DAT under ProDOS;
+   the KERNAL reads). The Apple IIe reads the self-booting disk's sectors itself or PARLOR.DAT under ProDOS;
    the C64 loads PN.<NAME> files through the KERNAL and unpacks them. */
 unsigned char __fastcall__ ovl_load(unsigned char k);
 /* Help k (0 the lobby, 1 to 10 the games in the catalog's order, 11 the tutorial; tools/help.py makes them)
    into memory from page page, which the reply buffer gives (net_rbuf): its lines, each ended by a 0, and a
-   4 after the last. 1 when it is there. The Apple II reads it from the overlay OVL_HELP, the C64 from the
+   4 after the last. 1 when it is there. The Apple IIe reads it from the overlay OVL_HELP, the C64 from the
    file PN.HELPk. */
 unsigned char __fastcall__ ovl_help(unsigned char k, unsigned char page);
 
@@ -265,7 +265,7 @@ extern unsigned char signin_note;
 
 /* ---------------------------------------------------------------------------------------------------
    The clock. ticks counts 60 a second on every machine, from the 60 Hz interrupt (the C64's raster
-   interrupt, with one more each fifth frame on PAL; the Apple II's VBL, or its own count, where tick_poll
+   interrupt, with one more each fifth frame on PAL; the Apple IIe's VBL, or its own count, where tick_poll
    keeps it). The core calls tick_poll in its wait loops. */
 extern unsigned int ticks;
 void tick_poll(void);

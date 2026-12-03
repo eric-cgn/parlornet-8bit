@@ -7,7 +7,7 @@
 enum { C_BLACK, C_WHITE, C_RED, C_CYAN, C_PURPLE, C_GREEN, C_BLUE, C_YELLOW,
        C_ORANGE, C_BROWN, C_LRED, C_DGREY, C_GREY, C_LGREEN, C_LBLUE, C_LGREY };
 
-/* Drawing's parameters (as the Apple II's hgr.s has them): a cell column, a line, a width in cells (or pixels
+/* Drawing's parameters (as the Apple IIe's hgr.s has them): a cell column, a line, a width in cells (or pixels
    for lines), a height in lines; colors for set and clear pixels; a fill's byte; a picture. */
 extern unsigned char hg_x, hg_y, hg_w, hg_h, hg_fg, hg_bg, hg_kfg, hg_kbg, hg_key, hg_pat, hg_xor, hg_bold;
 extern const unsigned char *hg_src;

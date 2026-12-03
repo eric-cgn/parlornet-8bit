@@ -30,7 +30,7 @@ A game is split the same way. `src/core/games/reversi.c` reads the board that th
 
 ## Choosing a toolchain
 
-The Apple II and the C64 are built with cc65 2.19, from a Debian image pinned by digest (`Dockerfile`). cc65 also builds for the Atari 8-bit computers, the Commodore 128 and others, so a 6502 port starts with the compiler, the linker configuration and the overlay build the other machines already use.
+The Apple IIe and the C64 are built with cc65 2.19, from a Debian image pinned by digest (`Dockerfile`). cc65 also builds for the Atari 8-bit computers, the Commodore 128 and others, so a 6502 port starts with the compiler, the linker configuration and the overlay build the other machines already use.
 
 For a Z80 machine (the ZX Spectrum, the MSX, the Amstrad CPC, CP/M) the likely route is z88dk, and for the 6809 (the Tandy Color Computer) the CMOC compiler. Neither has been tried, and these are the things to check first.
 
@@ -51,7 +51,7 @@ For a Z80 machine (the ZX Spectrum, the MSX, the Amstrad CPC, CP/M) the likely r
 
 ## The interface
 
-`src/core/machine.h` is the reference: it declares each function and variable with what it does, when the core calls it, and what the Apple II and the C64 do. It has these groups.
+`src/core/machine.h` is the reference: it declares each function and variable with what it does, when the core calls it, and what the Apple IIe and the C64 do. It has these groups.
 
 - **The link.** `ser_get`, `ser_put`, `ser_drop`, `serial_open`, `line_desc`, the reply reader `ser_reply` with its `sr_` variables, and the network connection (`eth_on`, `cfg_conn`, `eth_connect`, `eth_close`). A network connection takes over the serial calls while it is up, so nothing above them changes.
 - **Input.** `kbd_get` and `kbd_mods`, with the key codes in `machdefs.h`.
@@ -91,11 +91,11 @@ The serial driver is where most of a port's trouble will be. These are the lesso
 
 ## Drawing
 
-- **Square-looking boards.** Make squares and discs look square and round on the machine's own monitor. An Apple II Hi-Res pixel is about 7/6 as tall as it is wide, so a Reversi square there is 21 pixels by 18 lines. A C64 pixel is nearly square on PAL and narrower on NTSC, where the squares are square in pixels.
+- **Square-looking boards.** Make squares and discs look square and round on the machine's own monitor. An Apple IIe Hi-Res pixel is about 7/6 as tall as it is wide, so a Reversi square there is 21 pixels by 18 lines. A C64 pixel is nearly square on PAL and narrower on NTSC, where the squares are square in pixels.
 - **Work with the color limits.** The C64 has two colors in each 8 by 8 cell, so its boards are laid out on whole cells wherever two colors meet. The Apple IIe's Double Hi-Res has 16 colors at 140 pixels a line, each pixel four dots, and seven pixels are four whole bytes of the screen, so its boards are laid out in groups of 7 pixels, drawn a byte at a time. (The IIgs program's Hi-Res has its own color rules within each 7-pixel byte.) Plan a board around these limits first.
 - **Keep pieces round and checkers readable.** Backgammon's checkers are solid discs, white and black, on their point's color. A tall stack shows what fits, and the last checker shown stands for itself and the checkers not shown: it has that number cut out of it, a digit from 2 to 9 or a + for more, with the point's color showing through. A 1 never shows. On the Apple IIe and the C64 that is four on a point and two on the bar.
 - **Keep the frame's lines visible.** The message line shows the bot's greeting when a table opens, what the players say, and who joined with which program ("bob joined with GameMaster 1.0.0 + ParlorNet 0.5 on a Macintosh Plus"). A board must not draw over it.
-- **Make everything the pointer rests on a grid.** A button is a grid of one cell, and a board, a rack or a row of points is a grid of many cells. `machine.h` describes the table: each entry has a left edge and a top edge, the width and height of one cell, its columns and rows (up to 15 each) and an id, and the table holds `MAXE` (32) entries. A grid with no columns is out of use. Left edges and widths are in half columns, half the width of a character cell (3.5 pixels on the Apple II, 4 on the C64), because an Apple II square can be 21 pixels wide, which is not a whole number of two-pixel units. A position is a byte that wraps round, so a grid may start a little left of the screen's edge. `src/common/ui_targets.c` has the table, the hit test for a mouse and the search for the next cell in the direction of an arrow key, all in plain C, and a machine's `ui.c` only works out the pixel for a cell's middle and the cell under the mouse. A click gives the grid's id in `ui_clicked` and the cell in `t_c` and `t_r`.
+- **Make everything the pointer rests on a grid.** A button is a grid of one cell, and a board, a rack or a row of points is a grid of many cells. `machine.h` describes the table: each entry has a left edge and a top edge, the width and height of one cell, its columns and rows (up to 15 each) and an id, and the table holds `MAXE` (32) entries. A grid with no columns is out of use. Left edges and widths are in half columns, half the width of a character cell (3.5 pixels on the Apple IIe, 4 on the C64), because an Apple IIe square can be 21 pixels wide, which is not a whole number of two-pixel units. A position is a byte that wraps round, so a grid may start a little left of the screen's edge. `src/common/ui_targets.c` has the table, the hit test for a mouse and the search for the next cell in the direction of an arrow key, all in plain C, and a machine's `ui.c` only works out the pixel for a cell's middle and the cell under the mouse. A click gives the grid's id in `ui_clicked` and the cell in `t_c` and `t_r`.
 - **Use the same grids and ids.** The lab's plans and the orchestrator click a grid by its id and a cell in it, so they work on every machine.
 - **Offer a monochrome look.** D on the start screen and the lobby's Display button switch to it, for monochrome monitors and black-and-white TVs.
 
@@ -120,7 +120,7 @@ The output must be deterministic, so that two clean builds give byte-identical d
 
 ## Testing
 
-Each machine has an emulator lab that plays the program against a lab parlor in Docker, with no network outside the lab: `test/lab` for the Apple II in MAME, and `test/vice` for the C64 in VICE (`test/README.md`). A plan is a list of steps (wait, type, click a grid and a cell by id, take a screenshot, ask the orchestrator for the next move), and every plan starts with the `title` step, which waits for the title screen and presses a key. The orchestrator (`test/lab/orch.py`) signs in as the player on its own connection, reads the table, and writes the clicks for a legal move. `GAME+` plays on until the game is over, taking a screenshot in the middle (`mid.png`) and showing the screen (`stuck.png`) if the same move is offered again and again.
+Each machine has an emulator lab that plays the program against a lab parlor in Docker, with no network outside the lab: `test/lab` for the Apple IIe in MAME, and `test/vice` for the C64 in VICE (`test/README.md`). A plan is a list of steps (wait, type, click a grid and a cell by id, take a screenshot, ask the orchestrator for the next move), and every plan starts with the `title` step, which waits for the title screen and presses a key. The orchestrator (`test/lab/orch.py`) signs in as the player on its own connection, reads the table, and writes the clicks for a legal move. `GAME+` plays on until the game is over, taking a screenshot in the middle (`mid.png`) and showing the screen (`stuck.png`) if the same move is offered again and again.
 
 A new machine needs a lab of its own on the same pattern: its emulator in a container, a step runner that reads the program's variables by the linker's labels and puts keys in its queue, and the plans. ROMs are never part of the repository. The person running the lab supplies them, or the emulator's source includes them, as VICE's does.
 
@@ -129,7 +129,7 @@ A new machine needs a lab of its own on the same pattern: its emulator in a cont
 - All ten games played to the end against the bot in the emulator lab, with screenshots of the start, the middle and the end of each.
 - The dialer working as described above: the init string, `ATDT` and `ATDP`, CONNECT and the opening, hanging up, and a number that starts with AT.
 - A deterministic build in the Docker toolchain, and `python3 -m unittest discover test` passing.
-- The Apple II and C64 programs still building and playing; a change to the core is checked on both.
+- The Apple IIe and C64 programs still building and playing; a change to the core is checked on both.
 - No ROMs and no third-party code in the repository. cc65's runtime library is linked as its license allows, and the README carries its notice.
 - On-screen text in the period's voice, as above.
 - The README updated with the machine's section, memory map and disk.
@@ -145,4 +145,4 @@ A new machine needs a lab of its own on the same pattern: its emulator in a cont
 
 ## Pull requests
 
-Pull requests go to the `dev` branch, where they are squashed. `main` takes only merges from `dev`, which is how a release is made. A port can come in steps, such as the machine layer and one game first, as long as each step builds and the Apple II and C64 programs still pass.
+Pull requests go to the `dev` branch, where they are squashed. `main` takes only merges from `dev`, which is how a release is made. A port can come in steps, such as the machine layer and one game first, as long as each step builds and the Apple IIe and C64 programs still pass.

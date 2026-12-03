@@ -742,7 +742,7 @@ _txt_goto:
         rts
 
 ; unsigned char txt_peek(void), void txt_cursor(unsigned char code): the code at the cursor, and putting
-; one there, as on the Apple II, whose codes have inverse below $80: so a cursor of $20 is an inverse space.
+; one there, as on the Apple IIe, whose codes have inverse below $80: so a cursor of $20 is an inverse space.
 _txt_peek:
         ldx     _txt_y
         jsr     rowx

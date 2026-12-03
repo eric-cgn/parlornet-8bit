@@ -10,7 +10,7 @@
 ;   a level.)
 ; - A SwiftLink-compatible 6551 (SER_SWIFT) at $DE00, $DF00 or $DF80 (ser_acia; the settings choose it): a
 ;   SwiftLink or Turbo232 cartridge (its jumper at $DE00 or $DF00), or the modem of a Commodore 64 Ultimate or an
-;   Ultimate 64 (its ACIA mapping DE00 or DF80); received by interrupt (NMI) as on the Apple II's Super
+;   Ultimate 64 (its ACIA mapping DE00 or DF80); received by interrupt (NMI) as on the Apple IIe's Super
 ;   Serial Card. Its crystal (3.6864 MHz) makes the rates twice the 6551's own: 300 to 38400 here.
 ;
 ; Received bytes go into a 256-byte ring from the NMI; bytes to send bit by bit go through a ring of their

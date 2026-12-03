@@ -1,7 +1,7 @@
 /* ParlorNet: the screen kit's text, outlines and buttons (core/machine.h), for a machine whose drawing code
-   gives the Apple II's Hi-Res primitives by the same names (hgr.h in the machine's folder): hg_x (a text
+   gives the Apple IIe's Hi-Res primitives by the same names (hgr.h in the machine's folder): hg_x (a text
    column), hg_y (a line), hg_w, hg_h, hg_px (a pixel column), hg_key, and hgr_char, hgr_text, hgr_hline and
-   hgr_vline. The Apple II's hgr.s and the C64's gfx.s both do. */
+   hgr_vline. The Apple IIe's hgr.s and the C64's gfx.s both do. */
 #include "machine.h"
 #include "hgr.h"
 

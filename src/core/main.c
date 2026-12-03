@@ -2,7 +2,7 @@
    machine starts up, opens the line and quits in its own code, sys_init and the rest in machine.h).
 
    The console, a plain terminal on the serial line for setting up the line before ParlorNet mode, is in the
-   sign-in overlay (parlor.c). OA-P (Open-Apple on the Apple II, the Commodore key on the C64) goes from it
+   sign-in overlay (parlor.c). OA-P (Open-Apple on the Apple IIe, the Commodore key on the C64) goes from it
    into ParlorNet mode, OA-C comes back to it from the lobby, closing the connection to the parlor first, and
    OA-S opens the settings from it. P on the start screen dials the modem first (parlor.c), unless the
    settings' number is empty. */

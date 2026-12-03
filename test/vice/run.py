@@ -12,7 +12,7 @@ VICE's binary monitor (127.0.0.1:6502), as test/mame/run.lua does in MAME. Runs 
   basic TEXT         type it into BASIC's keyboard buffer (\\r for Return), as before the program runs
   key NAMES          keys by name: left right up down ret esc del tab space, a count before one repeats it
                      ("3down")
-  oa C               the Commodore key and C (as Open-Apple and C on the Apple II)
+  oa C               the Commodore key and C (as Open-Apple and C on the Apple IIe)
   arrows UDLR...     the cursor keys, one after another
   where              log the id of the grid the pointer is on and its cell, as run.lua does
   click ID [CELL]    point at the cell CELL (row by row, 0 for the first or for a button) of the grid with this

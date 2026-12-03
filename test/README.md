@@ -429,10 +429,10 @@ The plans in `vice/plans`:
   out, and 0m again on the next sign-in and after the line is closed and dialed again.
 - `reversi.txt`: a game of Reversi against the bot, with moves by the cursor keys, the orchestrator and the joystick,
   and the board in monochrome.
-- `table_entry.txt`: the first view of each of the ten games, as `plans/table_entry.txt` does for the Apple II, by
+- `table_entry.txt`: the first view of each of the ten games, as `plans/table_entry.txt` does for the Apple IIe, by
   the same grids.
 - `cannonfire_incoming.txt` (`THINK=0.5,2` for `parlor.sh`): the bot's shot flying in after the player's, as
-  `plans/cannonfire_incoming.txt` shows on the Apple II.
+  `plans/cannonfire_incoming.txt` shows on the Apple IIe.
 - `cannonfire_path.txt`: the shell against its path. The player fires five shots, high and low, to the right
   and to the left, and one nearly straight up that leaves the top of the screen, and the bot answers each from
   the other side; `track` follows the shell's sprite through
