@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes the Apple II client's art: art/font.txt -> font.s, art/apple2/*.spr -> NAME_art.s (Hi-Res, for the
+"""Makes the Apple IIe client's art: art/font.txt -> font.s, art/apple2/*.spr -> NAME_art.s (Hi-Res, for the
 IIgs and the IIe games not yet drawn in Double Hi-Res), art/apple2/*.dhr -> NAME_dhr.s (Double Hi-Res, for
 the IIe) and art/splash.txt -> splash_art.s.
 

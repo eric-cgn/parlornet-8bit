@@ -1,4 +1,4 @@
-# Cannon Fire's incoming shot, as test/lab/plans/cannonfire_incoming.txt for the Apple II (with the lab's bot
+# Cannon Fire's incoming shot, as test/lab/plans/cannonfire_incoming.txt for the Apple IIe (with the lab's bot
 # thinking as the deployed one does: THINK=0.5,2 for parlor.sh): the player fires, and the bot answers while
 # the player's shot is still being shown. Snapshots every 6 frames from Fire on (`cfi_NNN`) show the player's
 # shot, then the bot's shell flying in along its path, its burst and its crater dissolving; then the tanks'

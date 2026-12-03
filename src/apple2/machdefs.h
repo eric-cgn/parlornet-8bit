@@ -19,10 +19,11 @@
 #define MACHINE_PHRASES                 /* the Chat screen lists the set phrases */
 #define MAXTAB 29                       /* the tables the lobby keeps: what fits in LOBBY's $0600 bytes (parlor.cfg) */
 
-#define MACHINE_NAME "the Apple II"
 #ifdef IIGS
+#define MACHINE_NAME "the Apple IIgs"
 #define MACHINE_LABEL "Apple IIgs"     /* the computer, for its sign-in key (KEY NEW) */
 #else
+#define MACHINE_NAME "the Apple IIe"
 #define MACHINE_LABEL "Apple IIe"
 #endif
 

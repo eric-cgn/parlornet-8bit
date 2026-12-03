@@ -2,7 +2,7 @@
 ; the colors at $CC00: the high nybble for set pixels, the low one for clear ones).
 ;
 ; Positions are cell columns (0-39) and lines (0-199), except for lines and dots, which take a pixel column
-; (0-319). The parameters are globals (hg_*), set by the caller, as on the Apple II (hgr.s).
+; (0-319). The parameters are globals (hg_*), set by the caller, as on the Apple IIe (hgr.s).
 
         .importzp       ptr1, ptr2, tmp1, tmp2, tmp3, tmp4
         .export         _hg_x, _hg_y, _hg_w, _hg_h, _hg_fg, _hg_bg, _hg_kfg, _hg_key, _hg_src, _hg_px
