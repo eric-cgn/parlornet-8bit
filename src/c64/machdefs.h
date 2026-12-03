@@ -7,6 +7,7 @@
 #define MACHINE_LOW_LINES               /* the line buffers in low memory (parlor.cfg) */
 #define RBUF 1024                       /* the reply buffer (net.h), from $0800 */
 #define MACHINE_PHRASES                 /* the Chat screen lists the set phrases */
+#define MAXTAB 28                       /* the tables the lobby keeps: what fits in LOBBY's $05E0 bytes (parlor.cfg) */
 
 /* The Commodore key, which stands for commands as Open-Apple does on the Apple II: OA, wherever a screen
    names it, is the font's Commodore logo (C=), on the text screen and the bitmap alike. */

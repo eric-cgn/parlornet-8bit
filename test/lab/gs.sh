@@ -6,8 +6,8 @@
 # orchestrator (orch.py). The network is internal: nothing leaves it, and no container has extra privileges.
 # The Apple joystick is in the game port. test/mame/gsrun.lua follows the plan; screenshots (704 by 462), text dumps and the logs go to OUTDIR.
 #
-# usage: GSROMS=dir GSHD=disk.2mg PARLORNET=checkout [GSREAL=1] test/lab/gs.sh PLAN OUTDIR
-# (GSLINE=host:port sends the modem line somewhere else on the network, such as a relay that logs it.)
+# usage: GSROMS=dir GSHD=disk.2mg PARLORNET=checkout [GSREAL=1] [SETTINGS=file] test/lab/gs.sh PLAN OUTDIR
+# (SETTINGS=file is the parlor's settings, such as test/lab/site/preset.conf. GSLINE=host:port sends the modem line somewhere else on the network, such as a relay that logs it.)
 # GSROMS has MAME's apple2gs and a2cffa2 ROM sets, and GSHD is a 32MB hard disk image with System 6.0.1 and
 # Marinetti, set up for SLIP (the Direct Connect link layer) on the modem port at 9600 baud: address 10.0.2.15, DNS
 # 10.0.2.3. You supply both; neither is part of this repository. The plan runs on a copy of GSHD.
@@ -85,11 +85,13 @@ SRV=$(mktemp -d "$WORK/srv.XXXXXX")
 # the bot's key for the parlor's frontend channel
 docker run --rm -u "$(id -u):$(id -g)" -e PYTHONDONTWRITEBYTECODE=1 -v "$PARLORNET:/pn:ro" -v "$SRV:/srv" \
 	-w /pn python:3.13-slim python3 -c "from parlord import frontends; frontends.write_key('/srv/keys', 'bot', 'frontend')"
+SETARG=
+if [ -n "${SETTINGS:-}" ]; then cp "$SETTINGS" "$SRV/settings.conf"; SETARG="--settings-file /srv/settings.conf"; fi
 docker run -d --rm --name parlornet-gsparlor --network "$NET" --network-alias parlor -u "$(id -u):$(id -g)" \
-	-e PYTHONDONTWRITEBYTECODE=1 -e HOME=/srv -v "$PARLORNET:/pn:ro" -v "$LAB:/lab:ro" -v "$XCHG:/xchg" \
+	-e PYTHONDONTWRITEBYTECODE=1 -e SETARG="$SETARG" -e HOME=/srv -v "$PARLORNET:/pn:ro" -v "$LAB:/lab:ro" -v "$XCHG:/xchg" \
 	-v "$SRV:/srv" -w /pn python:3.13-slim sh -c '
 	python3 -m parlord --host 0.0.0.0 --port 6501 --name labparlor --auth password --signup password \
-		--frontend-port 16590 --keys /srv/keys --db /srv/lab.db --admin-telnet 0 --rate 1000 --burst 1000 \
+		--frontend-port 16590 --keys /srv/keys --db /srv/lab.db --admin-telnet 0 --rate 1000 --burst 1000 $SETARG \
 		> /srv/core.log 2>&1 &
 	sleep 3
 	python3 -m bot --core 127.0.0.1:16590 --key /srv/keys/bot.key --think 0,0 --pace 0 --poll 0.3 \
