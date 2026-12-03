@@ -3,13 +3,16 @@
 (password Swordfish 1997), who opens four tables (Backgammon, Cannon Fire, Checkers, Dots and Boxes), then
 four helpers (NAMEh0 to NAMEh3) who open four tables each that wait for a player, through the games and
 their rules, and the first two each invite NAME to a fifth. NAME's lobby then lists 4 tables of their own,
-2 invitations and 18 tables waiting for a player. plans/lobby_names.txt then signs in as NAME.
-usage: manytables.py NAME [port]"""
+2 invitations and 18 tables waiting for a player. plans/lobby_names.txt then signs in as NAME. With a third
+argument, HELPERS, that many helpers open tables: 7 of them make 30 tables waiting for a player, more than the
+lobby keeps (plans/lobby_full.txt).
+usage: manytables.py NAME [port [helpers]]"""
 import socket
 import sys
 
 NAME = sys.argv[1]
 PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 16501
+HELPERS = int(sys.argv[3]) if len(sys.argv) > 3 else 4
 PW = "Swordfish 1997"
 GAMES = ["backgammon standard", "cannonfire classic", "checkers american", "dotsandboxes standard",
          "fiveinarow standard", "gridwords standard", "mancala kalah", "navalcombat classic", "reversi standard",
@@ -64,7 +67,7 @@ me = signup(NAME)
 for g in GAMES[:4]:
     new(me, g)
 k = 4
-for h in range(4):
+for h in range(HELPERS):
     c = signup("%sh%d" % (NAME[:9], h))
     for _ in range(4):
         new(c, GAMES[k % len(GAMES)])

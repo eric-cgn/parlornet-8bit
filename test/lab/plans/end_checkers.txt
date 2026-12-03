@@ -1,0 +1,30 @@
+# Checkers against the bot to the end of the game, on the Apple IIe (run.sh): signed up, New game from the lobby, the first
+# view, then the orchestrator plays the player's side until the game is over, and the board at the end
+# (end_checkers_start, end_checkers_over).
+wait 120
+caps
+title 1800
+waittext ParlorNet: connect 1200
+hold cfg_tutor 1 30
+type P
+waittext Name: 900
+type new\r
+waittext want 300
+type cid\r
+waittext password 600
+type Swordfish 1997\r
+waittext again 600
+type Swordfish 1997\r
+wait 600
+click 200
+wait 200
+click 2
+wait 200
+click 0
+wait 200
+wait 900
+snap end_checkers_start
+need ckplay+ cid Swordfish 1997
+wait 120
+snap end_checkers_over
+exit

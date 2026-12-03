@@ -1,0 +1,41 @@
+# The lobby with more tables than it keeps, on the C64 (vice/run.sh, in real time, so without FAST=1). The plan signs in as a player that
+# lab/manytables.py makes for need lots: 4 tables of their own, 2 invitations and 30 tables waiting for a player.
+# The lobby asks for the list 17 rows at a time (LIST rows=17), asks for the next part (MORE) as soon as the first has
+# come, and keeps 28 tables: the 4 of the player's own and 24 of the 30 waiting. lf_1 shows the first screenful,
+# lf_2 and lf_3 the rest on More, and lf_4 the first screenful again, after Back to the start. While nothing changes,
+# the parlor answers the tagged request with OK =. The plan waits 70 seconds, and where shows the pointer on the same
+# row (lf_quiet), since an answer of "no change" draws nothing. test/lab/linebytes.py reads what the line carried.
+waittitle 6000
+title 3600
+set cfg_tutor 1
+waittext ParlorNet: connect 600
+need lots lots Swordfish 1997
+wait 60
+type P
+waittext Name: 4800
+type lots\r
+waittext Password 600
+type Swordfish 1997\r
+wait 1200
+settle
+snap lf_1
+click 205
+wait 300
+settle
+snap lf_2
+click 205
+wait 300
+settle
+snap lf_3
+click 205
+wait 300
+settle
+snap lf_4
+point 2
+wait 30
+where
+wait 4200
+where
+settle
+snap lf_quiet
+exit

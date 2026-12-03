@@ -1,0 +1,66 @@
+# Chat at a parlor that limits chat to its set phrases, on the IIgs (gs.sh; the lab parlor started with
+# SETTINGS=test/lab/site/preset.conf), as chat_preset.txt does on the IIe. At a Reversi table seated with the bot:
+# the chat view lists the phrases (cp_chat), a line that is not a phrase is refused (cp_refused), a number says that
+# phrase (cp_said), /phrases shows the phrases as pages (cp_phrases, cp_after_phrases), and /say 5 and /report work
+# from the chat view (cp_say, cp_report).
+wait 2400
+dclick 568 66
+wait 300
+dclick 86 49
+title 1800
+waittext quit to the Finder 1800
+key s
+waittext settings 300
+key 1
+wait 30
+key ctrl+x
+type parlor\r
+wait 30
+key ret
+waittext quit to the Finder 600
+key p
+waittext Name: 3600
+type new\r
+waittext want 300
+type pat\r
+waittext password 600
+type Swordfish 1997\r
+waittext again 600
+type Swordfish 1997\r
+wait 6000
+type n
+wait 600
+wait 900
+wait 400
+click 200
+wait 200
+click 8
+wait 200
+key ret
+wait 400
+oa T
+wait 60
+snap cp_chat
+type Good morning everyone\r
+wait 300
+snap cp_refused
+type 3\r
+wait 400
+snap cp_said
+type /phrases\r
+wait 300
+snap cp_phrases
+key esc
+wait 300
+snap cp_after_phrases
+oa T
+wait 60
+type /say 5\r
+wait 400
+snap cp_say
+oa T
+wait 60
+type /report he said a bad word\r
+wait 400
+snap cp_report
+exit
