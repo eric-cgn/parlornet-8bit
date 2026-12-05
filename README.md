@@ -121,7 +121,7 @@ On a IIgs, ParlorNet can use the machine's own networking through Marinetti, the
 - Marinetti 3.0 (https://www.apple2.org/marinetti/), installed and set up in its TCP/IP control panel for your network: an Ethernet card such as the Uthernet, a SLIP or PPP line on a serial port, or MacIP over AppleTalk. Connecting from the control panel once is a good test. ParlorNet doesn't include Marinetti; you install it yourself.
 - Enough memory for System 6.0.1 and Marinetti, plus 64K free in one bank for ParlorNet.
 
-So far it has been played in MAME's IIgs (ROM 03) with System 6.0.1 and Marinetti 3.0b11 over SLIP (test/README.md), not yet on a real IIgs or a ROM 01 machine.
+The tests have played it in MAME's IIgs (ROM 03) with System 6.0.1 and Marinetti 3.0b11 over SLIP (test/README.md). It has not been run on a real IIgs or a ROM 01 machine.
 
 ### Installing
 
@@ -143,7 +143,7 @@ Marinetti is called as tool set 54 through the Tool Locator (`src/apple2/mt.c`),
 
 The C64 program plays the same games of a ParlorNet parlor, with the same lobby, tables, chat and dialer, on the C64's own screen: a 320 by 200 bitmap, with color in each 8 by 8 cell, and sprites for the pointer and for what moves. It runs on any C64, PAL or NTSC, and on a C128, which starts it in 64 mode by itself. It reaches the parlor through a modem: a SwiftLink-compatible one on the expansion port (a SwiftLink or Turbo232 cartridge, or the modem of a Commodore 64 Ultimate or an Ultimate 64), or a Supra 2400-compatible one on the user port (most WiFi modems for the C64).
 
-So far it has been played in VICE (x64sc, and x128 for the C128's start), with VICE's user-port RS-232 and SwiftLink emulation (test/README.md), not yet on a real C64 or a real modem.
+The tests have played it in VICE (x64sc, and x128 for the C128's start), with VICE's user-port RS-232 and SwiftLink emulation (test/README.md). It has not been run on a real C64 or a real modem.
 
 ### Starting it
 
@@ -179,7 +179,7 @@ A number that starts with AT is sent as the whole dial command; with a Zimodem, 
 
 The settings are kept in PARLOR.CFG on the program's disk, which is written only when they change (so the disk must not be write-protected for them to be kept). Settings kept by an older version of the program, or by one before the two modems, are reset to the defaults.
 
-The console, the line lost and dialed again, the time signed in and the chat work as they do on the Apple IIe (Connecting, above). An Ethernet connection (ip65 with an RR-Net or an ETH64, or the Ultimate 64's own network) is not there yet; it would go in `signin_net.c` and behind the serial calls, as the machine interface's network calls describe (`src/core/machine.h`).
+The console, the line lost and dialed again, the time signed in and the chat work as they do on the Apple IIe (Connecting, above).
 
 ### How it works
 
