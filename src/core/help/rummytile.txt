@@ -3,7 +3,7 @@ Moving
 Pick tiles with {RET}, then press {RET} on a set to put them there.
 
 Keys for Rummy Tile
-{OA}E ends your turn, {OA}U takes back a step and {OA}Z the whole turn.
+{OA}E ends your turn, {OA}U takes back a step and {OA}Z takes back the whole turn.
 {OA}M makes a new set, and {OA}B splits one. {OA}C says whether your turn would count. {OA}P passes, and {OA}O sorts your rack.
 
 Commands

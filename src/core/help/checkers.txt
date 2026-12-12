@@ -15,7 +15,7 @@ Every game
 ---
 Checkers help
 The rules
-Men move one square forward along the dark squares and kings move either way. A jump over a piece next to you takes it, and a jump that can go on must. A man that reaches the far row becomes a king.
+Men move one square forward along the dark squares and kings move either way. A jump over a piece next to you takes it, and you must keep jumping while you can. A man that reaches the far row becomes a king.
 
 The board
 The dark squares are numbered 1 to 32. The player with no piece left, or no move, loses.

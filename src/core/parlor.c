@@ -583,15 +583,15 @@ connect:
         k = 1;
     }
     if (k != 1) {
-        k = ask_again(k == 2 ? err_text(q) : "The parlor did not answer. Is the line connected to its "
-                      "native port (6501, not telnet)?");
+        k = ask_again(k == 2 ? err_text(q) : "The parlor did not answer. Is the line connected to "
+                      "its port 6501?");
         if (k == 1)
             goto connect;
         return k == 2;
     }
     words(q);
     if (!is(w[0], "PARLORNET/1")) {
-        k = ask_again("This parlor speaks a later version of the protocol than this program.");
+        k = ask_again("This parlor needs a newer version of this program.");
         if (k == 1)
             goto connect;
         return k == 2;
@@ -748,9 +748,9 @@ static unsigned char console(void)
     txt_goto(0, 1);
     say("Line: ");
     sayln(line_desc());
-    sayln("Connect to the parlor's native port");
-    sayln("(6501, not telnet), then press " OA "P.");
-    sayln("To dial a modem, type ATDT host:6501.");
+    sayln("Connect to the parlor's port 6501,");
+    sayln("then press " OA "P.");
+    sayln("To dial a modem, type ATDT name:6501.");
     sayln("Press " OA "Q for the start screen.");
     txt_putc(13);
     shown = 0;

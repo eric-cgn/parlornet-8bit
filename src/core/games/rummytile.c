@@ -223,11 +223,11 @@ static void rt_click(unsigned char id)
             strcat(tok, "-n");
             send(tok);
         } else
-            g_message("First choose tiles of your rack.");
+            g_message("First pick tiles from your rack.");
         break;
     case ID_SPLIT:
         if (tsel_k < 0 || !tsel_p) {
-            g_message("Choose the tile to split the set before.");
+            g_message("Pick the tile that starts the new set.");
             break;
         }
         strcpy(tok, utoa10(tsel_k + 1));

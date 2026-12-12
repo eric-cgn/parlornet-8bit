@@ -7,7 +7,7 @@ title 1800
 waittext ParlorNet: connect 1200
 hold cfg_tutor 1 30
 type C
-waittext native port 600
+waittext port 6501 600
 wait 30
 snap oa_enhanced
 oa Q

@@ -19,8 +19,8 @@ static unsigned char loaded = 255;
 /* Ask for a disk on whichever screen is showing. */
 static void ask_disk(unsigned char d)
 {
-    static char msg[] = "Put ParlorNet disk 1 in the drive, press Return";
-    msg[19] = '0' + d;
+    static char msg[] = "Insert ParlorNet disk 1. Press Return";
+    msg[22] = '0' + d;
     if (*(unsigned char *)0xC01A & 0x80) {     /* text mode */
         txt_goto(0, 23);
         txt_puts(msg);

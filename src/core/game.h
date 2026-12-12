@@ -23,7 +23,7 @@ struct game {
        whether one waits: its dialog's words in dlg_words (frame.h) and the dialog's flags (D_OFFER, and
        D_FIRST to start on Accept), or 0 for none. With 1 or 2, the answer: Accept or Decline. */
     unsigned char (*offer)(unsigned char answer);
-    /* The first sentence of the sentence line when the game has its own ("Your shot.", "You must
+    /* The first sentence of the sentence line when the game has its own ("Take your shot.", "You must
        jump."), or 0 for the table's ("Your turn.", "Waiting for ann."); or 0 for none. */
     const char *(*say)(void);
     /* The game's empty board, made ready for draw, which a table shows while it waits for players (the

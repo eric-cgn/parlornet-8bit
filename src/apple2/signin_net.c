@@ -148,7 +148,7 @@ unsigned char eth_connect(void)
     if (!dns(cfg_host, ip)) {
         q_set("No address for ");
         q_cat(cfg_host);
-        q_cat(" from the DNS server (settings: S).");
+        q_cat(". Check the name and DNS server (S).");
         return 0;
     }
     say("Connecting to ");

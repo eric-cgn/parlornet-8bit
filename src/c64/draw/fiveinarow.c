@@ -79,7 +79,7 @@ static void fr_draw(void)
     if (too_big) {
         if (g_full) {
             ui_text(1, 40, "This board is larger than 15 by 15.");
-            ui_text(1, 56, "Play it on the web or by telnet.");
+            ui_text(1, 56, "Play it on the web.");
         }
         return;
     }

@@ -200,7 +200,7 @@ static void nc_event(void)
 
 static const char *nc_say(void)
 {
-    return placing() ? (ready[me()] || g_seat < 0 ? 0 : "Place your fleet.") : g_myturn ? "Your shot." : 0;
+    return placing() ? (ready[me()] || g_seat < 0 ? 0 : "Place your fleet.") : g_myturn ? "Take your shot." : 0;
 }
 
 /* Esc lets go of a picked end, OA-G places the rest of the fleet at random, OA-U takes back the last ship

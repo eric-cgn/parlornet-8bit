@@ -122,7 +122,7 @@ static void cf_click(unsigned char id)
     case ID_ML:
     case ID_MR:
         if (moved) {
-            g_message("One move a turn: now fire.");
+            g_message("You drove. Now fire.");
             break;
         }
         g_move(id == ID_ML ? "MOVE\tL\t999" : "MOVE\tR\t999");
@@ -152,7 +152,7 @@ static void cf_said(void)
 
 static const char *cf_say(void)
 {
-    return g_myturn ? "Your shot." : 0;
+    return g_myturn ? "Take your shot." : 0;
 }
 
 /* < and > turn the barrel by 10, + and - change the power by 10, and [ and ] drive the tank. */

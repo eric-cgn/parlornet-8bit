@@ -92,7 +92,7 @@ static void setup_settings(void)
         setting_line(6, key(3 + sw), "Flow: ", cfg_flow ? "RTS/CTS" : "no flow control");
         setting_line(8, key(4 + sw), "Echo typing in the console: ", cfg_echo ? "on" : "off");
         setting_line(10, key(5 + sw), "Init string: ", cfg_init[0] ? cfg_init : "none");
-        setting_line(11, key(6 + sw), "Number: ", cfg_number[0] ? cfg_number : "none, no dialing");
+        setting_line(11, key(6 + sw), "Number: ", cfg_number[0] ? cfg_number : "none");
         setting_line(12, key(7 + sw), cfg_pulse ? "[x] " : "[ ] ", "Pulse dial");
         txt_clrrow(13);
         setting_line(15, "D", "Display: ", mono ? "monochrome" : "color");
@@ -160,9 +160,7 @@ static void start_screen(void)
     txt_clear();
     title_bar("ParlorNet", "");
     txt_goto(1, 3);
-    sayln("Configure the ParlorNet online");
-    txt_goto(1, 4);
-    say("game service");
+    say("Play games on a ParlorNet parlor.");
     setting_line(7, "P", "ParlorNet: connect and sign in", "");
     setting_line(9, "C", "Console: set up the line by hand", "");
     setting_line(11, "S", "Settings: ", line_desc());
@@ -173,9 +171,9 @@ static void start_screen(void)
     if (cfg_number[0])                  /* (P dials the number: the menu says enough) */
         return;
     txt_goto(1, 17);
-    sayln("If the line already reaches the");
+    sayln("If the line is already connected to");
     txt_goto(1, 18);
-    sayln("parlor's native port (6501), press P.");
+    sayln("the parlor's port 6501, press P.");
     txt_goto(1, 19);
     sayln("To dial a modem first, press C, type");
     txt_goto(1, 20);

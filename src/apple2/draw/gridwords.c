@@ -329,7 +329,7 @@ static void values_chart(void)
         }
         ui_text(3 + (i / 9) * 9, Y0 + 24 + (i % 9) * 12, b);
     }
-    ui_text(2, Y0 + 138, "A key: back to the board");
+    ui_text(2, Y0 + 138, "Press a key to go back.");
     while (!kbd_get())
         ;
     g_redraw();

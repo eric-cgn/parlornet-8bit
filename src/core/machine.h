@@ -32,7 +32,7 @@
      MACHINE_PHRASES  defined: the Chat screen lists the parlor's set phrases when chat is limited to them
                       (a machine with no room in its program for the code leaves it out; /phrases works anyway).
    Names and key legends
-     MACHINE_NAME     "the Apple IIe", "the Apple IIgs", "the C64": in "This game is not on ... yet."
+     MACHINE_NAME     "the Apple IIe", "the Apple IIgs", "the C64": in "This game is not on the C64."
      OA, CA           the font's characters for the command key ("\x7F") and a second one ("\x80"). Every
                       screen that names the command key shows OA, the key's symbol, and the letter after it.
      K1, K3, K6       in a key legend on the graphics screen, the next 1, 3 or 6 characters are a key, drawn
