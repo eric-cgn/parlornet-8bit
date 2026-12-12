@@ -1,5 +1,5 @@
 Lobby help
-Your games, invitations and the tables waiting for a player.
+The lobby shows your games, invitations and open tables.
 
 Keys
 The arrows move the pointer, and {RET} opens what it is on: a game of yours, an invitation's dialog or a table to join.

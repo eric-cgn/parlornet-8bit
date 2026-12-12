@@ -1,6 +1,6 @@
 Reversi help
 Moving
-Move to a square with a dot and press {RET} to place a disc there. The discs it closes in turn to your color.
+Move to a square with a dot and press {RET} to place a disc there. Every disc it closes in turns to your color.
 
 Keys for Reversi
 Reversi has no keys of its own.

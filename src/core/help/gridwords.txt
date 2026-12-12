@@ -1,6 +1,6 @@
 Grid Words help
 Moving
-Press {RET} where your word starts, and again to turn it down. Type the letters, and {RET} plays it. {ESC} takes the tiles back.
+Press {RET} where your word starts, and again to make it run down. Type the letters, and {RET} plays it. {ESC} takes the tiles back.
 
 Keys for Grid Words
 {OA}P passes, after asking first.
