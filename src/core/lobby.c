@@ -374,7 +374,7 @@ static void draw_lobby(void)
     }
     if (!n && !first) {
         heading(h_mine);
-        ui_text(1, row * 8, "None yet: start one with New game.");
+        ui_text(1, row * 8, "Start one with New game.");
         ++row;
     }
     for (i = 0, v = invs; i < ninv; ++i, ++v) {
@@ -394,7 +394,7 @@ static void draw_lobby(void)
         ++row;
     }
     if (list_line("The tutorial")) {
-        ui_text(1, row * 8, "Tic Tac Toe, how every game works");
+        ui_text(1, row * 8, "Learn how every game works");
         ui_target(0, row * 8, 80, 8, ID_TUTOR);
         ++row;
     }

@@ -3,7 +3,7 @@
    chat, help and a dialog (docs/design.md in the ParlorNet repository). It runs only on this screen and never
    reaches the parlor: its commands are its own, and the partner's moves are written in. Each step's
    instruction is in the Lesson box and on the message and status lines; a key that does not do what the
-   step asks gets it again, after "Not yet." The keys work as at a table, once their step has come. */
+   step asks gets it again, after "Not now." The keys work as at a table, once their step has come. */
 #include <string.h>
 #include "machine.h"
 #include "net.h"
@@ -43,9 +43,9 @@ static const char *const steps[18] = {
 
 /* What each step teaches, for the Lesson box. */
 static const char *const teach[18] = {
-    "Return", "moving", "placing", "the last move", "a shortcut", "undo", "the command line", "a command",
-    "clearing a line", "a typed move", "the chat", "saying a line", "leaving the chat", "chat from the board",
-    "help", "a dialog", "the end of a game", "going back"};
+    "press " KEY_RET, "move the pointer", "place a mark", "see the last move", "use a shortcut", "undo a move",
+    "use the command line", "type a command", "clear a line", "type a move", "open the chat", "say a line",
+    "leave the chat", "chat from the board", "open help", "answer a dialog", "finish a game", "go back"};
 
 static char board[9];
 static unsigned char step;              /* 1 to 18 */
@@ -89,11 +89,11 @@ static void two_lines(const char *s)
     ui_status(s);
 }
 
-/* The step's instruction, after "Not yet." when a key did something else. */
+/* The step's instruction, after "Not now." when a key did something else. */
 static void instruct(unsigned char again)
 {
     static char b[96];
-    strcpy(b, again ? "Not yet. " : "");
+    strcpy(b, again ? "Not now. " : "");
     strcat(b, steps[step - 1]);
     two_lines(b);
     held = 0;
@@ -119,8 +119,7 @@ static void lesson(void)
     strcat(b, utoa10(step));
     strcat(b, " of 18.");
     ui_text(PX, 80, b);
-    strcpy(b, "It teaches ");
-    ui_text(PX, 88, b);
+    ui_text(PX, 88, "You learn to");
     ui_text(PX, 96, teach[step - 1]);
     ui_text(PX + strlen(teach[step - 1]), 96, ".");
     for (y = 112, s = steps[step - 1]; *s && y < MSG_Y - 24; y += 8) {

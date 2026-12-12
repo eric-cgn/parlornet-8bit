@@ -477,7 +477,7 @@ static void draw_all(void)
     if (G)
         G->draw();
     else
-        ui_text(2, 60, "This game is not on " MACHINE_NAME " yet.");
+        ui_text(2, 60, "This game is not on " MACHINE_NAME ".");
     g_full = 0;
     frame_buttons();
     show_status();
@@ -895,7 +895,7 @@ static unsigned char chat(void)
 #endif
         y = MSG_Y - 24;                 /* (the two rows above the Say line are for a note) */
         if (!chat_n)
-            ui_text(0, y, "Nothing has been said here yet.");
+            ui_text(0, y, "No one has said anything here.");
         for (i = chat_n; i && y >= top;) {
             s = cut40(chat_l[--i]);     /* (a long line's second part, indented, is drawn first) */
             if (*s) {

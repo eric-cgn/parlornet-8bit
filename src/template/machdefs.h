@@ -11,7 +11,7 @@
    MACHINE_LOW_LINES, MACHINE_LOW_GAMS, MACHINE_LOW_WORDS, MACHINE_LOW_NAMES and MACHINE_LOW_TB for more
    buffers (core/machine.h says which and how big), if its program's own space runs short. */
 
-#define MACHINE_NAME "this computer"    /* "This game is not on this computer yet." */
+#define MACHINE_NAME "this computer"    /* "This game is not on this computer." */
 #define MACHINE_LABEL "Computer"       /* the computer, for its sign-in key (KEY NEW) */
 
 /* The font's characters for the command key and a second one, and the key-legend marks. */

@@ -75,7 +75,7 @@ again:
         ui_status("This parlor has no game for this program.");
         return 0;
     }
-    k = choose("New game: which game?", items, n);
+    k = choose("Which game?", items, n);
     if (k == 255)
         return 0;
     g = item_gam[k];
