@@ -92,7 +92,7 @@ static void mc_draw(void)
         ui_textn(BX, y, b, 34);
     }
     strcpy(b, rules[0] == 'o' ? "Oware" : "Kalah");
-    strcat(b, ", ");
+    strcat(b, " with ");
     strcat(b, utoa10(seeds));
     strcat(b, " seeds a pit");
     ui_textn(BX, 152, b, 34);
