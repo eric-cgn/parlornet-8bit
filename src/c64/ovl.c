@@ -50,7 +50,7 @@ static void loading(const char *what)
 /* Ask for the disk on whichever screen is showing. */
 static void ask_disk(void)
 {
-    static const char msg[] = "Put the ParlorNet disk in, press Return";
+    static const char msg[] = "Insert the ParlorNet disk. Press Return";
     if (txt_screen) {
         txt_goto(0, 23);
         txt_puts(msg);

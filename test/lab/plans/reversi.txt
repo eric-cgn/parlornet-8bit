@@ -8,7 +8,7 @@ waittext ParlorNet: connect 1200
 hold cfg_tutor 1 30
 snap start
 type C
-waittext native port 300
+waittext port 6501 300
 type ATDT parlornet.org:6501\r
 waittext CONNECT 600
 snap console

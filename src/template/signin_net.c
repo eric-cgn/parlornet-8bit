@@ -7,6 +7,6 @@
 
 unsigned char eth_connect(void)
 {
-    q_set("No network on this machine; it uses the serial line.");
+    q_set("This program connects through the serial line only.");
     return 0;
 }
