@@ -320,3 +320,5 @@ MIT; see LICENSE. The program links the runtime library of the cc65 compiler, wh
 > 3. This notice may not be removed or altered from any source distribution.
 
 The cc65 runtime is copyright Ullrich von Bassewitz, Oliver Schmidt and the cc65 contributors (https://github.com/cc65/cc65).
+
+The MIT License covers ParlorNet's code. It doesn't cover the name ParlorNet, its icons or its branding, and OneInAMillion Software keeps all rights to those. If you fork ParlorNet, give it a new name and icon. You can (and are encouraged to) say it's based on ParlorNet.
